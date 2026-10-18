@@ -1,0 +1,674 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.course.c202312010708.coursedesign.mapper.UserMapper">
+    <!--    id 接口中方法名字  resultType返回值类型 若返回类型为基本类型可省略-->
+    <!--    public int addUser(User user);-->
+
+    <!--useGeneratedKeys 返回增加数据的主键（少查询）keyProperty返回的主键值交给User的id字段-->
+    <insert id="addUser"
+            useGeneratedKeys="true"
+            keyProperty="user_id"
+            parameterType="com.course.c202312010708.coursedesign.model.User">
+        insert into user(username, password, email, age, role, created_at)
+        values(#{username}, #{password}, #{email}, #{age}, #{role}, now())
+    </insert>
+
+    <insert id="addUserPortrait" parameterType="com.course.c202312010708.coursedesign.model.UserPortrait">
+        insert into user_portrait(user_id,ability_score,personality_trait,development_suggestion,comprehensive_analysis)
+        values(#{user_id},#{ability_score},#{personality_trait},#{development_suggestion},#{comprehensive_analysis})
+    </insert>
+
+    <select id="getPortraitByUserId" parameterType="integer" resultType="com.course.c202312010708.coursedesign.model.UserPortrait">
+        SELECT * FROM user_portrait WHERE user_id = #{user_id}
+    </select>
+
+
+    <delete id="deleteUserById" parameterType="integer">
+        delete from user where user_id=#{user_id}
+    </delete>
+
+    <delete id="deletePortrait" parameterType="integer">
+        delete from user_portrait where user_id=#{user_id}
+    </delete>
+
+
+    <!-- 按用户名模糊搜索用户及画像 -->
+    <select id="searchUsersByUserName" parameterType="String" resultMap="portrait">
+        SELECT user.*,
+               user_portrait.portrait_id,
+               user_portrait.user_id as uiid,
+               user_portrait.ability_score,
+               user_portrait.personality_trait,
+               user_portrait.development_suggestion,
+               user_portrait.comprehensive_analysis
+        FROM user
+                 LEFT JOIN user_portrait on user.user_id=user_portrait.user_id
+        WHERE user.username LIKE CONCAT('%', #{username}, '%')
+    </select>
+
+    <!-- 专门用于登录查询的ResultMap，只映射user表字段 -->
+    <resultMap id="simpleUser" type="com.course.c202312010708.coursedesign.model.User">
+        <id property="user_id" column="user_id"/>
+        <result property="username" column="username"/>
+        <result property="password" column="password"/>
+        <result property="email" column="email"/>
+        <result property="age" column="age"/>
+        <result property="avatar" column="avatar"/>
+        <result property="created_at" column="created_at"/>
+        <result property="role" column="role"/>
+        <result property="status" column="status"/>
+    </resultMap>
+
+    <select id="getUserByUserName" parameterType="String"
+            resultMap="simpleUser">
+        select * from user where username=#{username}
+    </select>
+
+    <update id="updateUser" parameterType="com.course.c202312010708.coursedesign.model.User">
+        update user
+        <set>
+            <if test="username != null">username=#{username},</if>
+            <if test="email != null">email=#{email},</if>
+            <if test="age != 0">age=#{age},</if>
+            <if test="avatar != null">avatar=#{avatar},</if>
+            <if test="password != null">password=#{password},</if>
+            <if test="role != null">role=#{role},</if>
+        </set>
+        where user_id=#{user_id}
+    </update>
+
+    <update id="updateUserPortrait" parameterType="com.course.c202312010708.coursedesign.model.UserPortrait">
+        update user_portrait
+        <set>
+            <if test="ability_score >= 0">ability_score=#{ability_score},</if>
+            <if test="personality_trait != null">personality_trait=#{personality_trait},</if>
+            <if test="development_suggestion != null">development_suggestion=#{development_suggestion},</if>
+            <if test="comprehensive_analysis != null">comprehensive_analysis=#{comprehensive_analysis},</if>
+        </set>
+        where user_id=#{user_id}
+    </update>
+
+    <insert id="insertUserDetail" parameterType="com.course.c202312010708.coursedesign.model.UserDetail">
+        insert into user_detail (u_id, role_type, education_background, internship_experience, professional_cert, industry_preference)
+        values (#{u_id}, #{role_type}, #{education_background}, #{internship_experience}, #{professional_cert}, #{industry_preference})
+    </insert>
+
+    <update id="updateUserDetail" parameterType="com.course.c202312010708.coursedesign.model.UserDetail">
+        update user_detail
+        <set>
+            <if test="role_type != null">role_type=#{role_type},</if>
+            <if test="education_background != null">education_background=#{education_background},</if>
+            <if test="internship_experience != null">internship_experience=#{internship_experience},</if>
+            <if test="professional_cert != null">professional_cert=#{professional_cert},</if>
+            <if test="industry_preference != null">industry_preference=#{industry_preference},</if>
+        </set>
+        where u_id=#{u_id}
+    </update>
+
+    <!-- UserMapper.xml 中添加 -->
+    <select id="selectUserById" parameterType="Integer" resultType="com.course.c202312010708.coursedesign.model.User">
+        SELECT * FROM user WHERE user_id = #{user_id}
+    </select>
+
+    <!--    多张表resultmap-->
+    <select id="getAllUsers" resultMap="portrait">
+        SELECT user.*,
+               user_portrait.portrait_id,
+               user_portrait.user_id as uiid,
+               user_portrait.ability_score,
+               user_portrait.personality_trait,
+               user_portrait.development_suggestion,
+               user_portrait.comprehensive_analysis
+        FROM user LEFT JOIN user_portrait on user.user_id=user_portrait.user_id
+    </select>
+
+    <!-- 后台用户列表：支持关键词、角色、账号状态筛选（分页由 PageHelper） -->
+    <select id="selectUsersWithFilters" resultMap="portrait">
+        SELECT user.*,
+               user_portrait.portrait_id,
+               user_portrait.user_id as uiid,
+               user_portrait.ability_score,
+               user_portrait.personality_trait,
+               user_portrait.development_suggestion,
+               user_portrait.comprehensive_analysis
+        FROM user LEFT JOIN user_portrait on user.user_id=user_portrait.user_id
+        <where>
+            <if test="searchKeyword != null and searchKeyword != ''">
+                AND user.username LIKE CONCAT('%', #{searchKeyword}, '%')
+            </if>
+            <if test="role != null and role != ''">
+                AND user.role = #{role}
+            </if>
+            <if test="status != null">
+                <choose>
+                    <when test="status == 1">
+                        AND (user.status IS NULL OR user.status = 1)
+                    </when>
+                    <otherwise>
+                        AND user.status = #{status}
+                    </otherwise>
+                </choose>
+            </if>
+        </where>
+    </select>
+
+    <resultMap id="portrait" type="com.course.c202312010708.coursedesign.model.User">
+        <!--        实体类id 和数据库id-->
+        <id property="user_id" column="user_id"/>
+        <result property="username" column="username"/>
+        <result property="password" column="password"/>
+        <result property="email" column="email"/>
+        <result property="age" column="age"/>
+        <result property="avatar" column="avatar"/>
+        <result property="created_at" column="created_at"/>
+        <result property="role" column="role"/>
+        <result property="status" column="status"/>
+        <association property="portrait" javaType="com.course.c202312010708.coursedesign.model.UserPortrait">
+            <id property="portrait_id" column="portrait_id"/>
+            <result property="user_id" column="uiid"/>
+            <result property="ability_score" column="ability_score"/>
+            <result property="personality_trait" column="personality_trait"/>
+            <result property="development_suggestion" column="development_suggestion"/>
+            <result property="comprehensive_analysis" column="comprehensive_analysis"/>
+        </association>
+    </resultMap>
+
+
+    <select id="selectUserAllInfo" parameterType="Integer" resultMap="detail">
+        SELECT user.*,
+               user_portrait.portrait_id,
+               user_portrait.user_id as uiid,
+               user_portrait.ability_score,
+               user_portrait.personality_trait,
+               user_portrait.development_suggestion,
+               user_portrait.comprehensive_analysis,
+               user_detail.id,
+               user_detail.u_id,
+               user_detail.role_type,
+               user_detail.education_background,
+               user_detail.internship_experience,
+               user_detail.professional_cert,
+               user_detail.industry_preference
+        FROM user
+            LEFT JOIN user_portrait on user.user_id=user_portrait.user_id
+            LEFT JOIN user_detail on user.user_id=user_detail.u_id
+        WHERE user.user_id = #{userId}
+    </select>
+
+
+    <select id="selectDetail" parameterType="Integer" resultMap="detail">
+        SELECT user.*,
+               user_portrait.portrait_id,
+               user_portrait.user_id as uiid,
+               user_portrait.ability_score,
+               user_portrait.personality_trait,
+               user_portrait.development_suggestion,
+               user_portrait.comprehensive_analysis,
+               user_detail.id,
+               user_detail.u_id,
+               user_detail.role_type,
+               user_detail.education_background,
+               user_detail.internship_experience,
+               user_detail.professional_cert,
+               user_detail.industry_preference
+        FROM user
+                 LEFT JOIN user_portrait on user.user_id=user_portrait.user_id
+                 LEFT JOIN user_detail on user.user_id=user_detail.u_id
+    </select>
+
+    <select id="getUserPortraitByUserName" parameterType="String" resultMap="userportarit">
+        select user.*,
+               user_portrait.portrait_id,
+               user_portrait.user_id as uiid,
+               user_portrait.ability_score,
+               user_portrait.personality_trait,
+               user_portrait.development_suggestion,
+               user_portrait.comprehensive_analysis
+            from user
+            LEFT JOIN user_portrait on user.user_id=user_portrait.user_id
+        where username=#{username}
+    </select>
+
+
+    <select id="getUserReportByUserName" parameterType="String" resultMap="usereport">
+        SELECT
+            u.user_id,
+            ua.assessment_id AS ua_assessment_id,
+            ua.assessment_type AS ua_assessment_type,
+            ua.device_type AS ua_device_type,
+            ua.assessment_status AS ua_assessment_status,
+            ua.ip_address AS ua_ip_address,
+            -- 给report字段加前缀ar_
+            ar.report_id AS ar_report_id,
+            ar.report_title AS ar_report_title,
+            ar.personality_score AS ar_personality_score,
+            ar.interest_score AS ar_interest_score,
+            ar.skill_score AS ar_skill_score,
+            ar.values_summary AS ar_values_summary,
+            ar.career_recommendation AS ar_career_recommendation,
+            ar.ai_interpretation AS ar_ai_interpretation,
+            ar.user_feedback AS ar_user_feedback
+        FROM user u
+                 LEFT JOIN user_assessment ua ON u.user_id = ua.user_id
+                 LEFT JOIN user_assessment_report ar ON ua.assessment_id = ar.assessment_id
+        WHERE u.username = #{username}
+        ORDER BY ua.start_time DESC
+    </select>
+
+    <!-- 全程用全称 + 仅重名字段保留AS别名，非重名字段移除AS -->
+    <select id="getUserLearnByUserName" parameterType="String" resultMap="userlearn">
+        <!-- 保持你现在能查到数据的SQL（列名如user_user_id、learning_plan_id等） -->
+        SELECT
+        user.user_id AS user_user_id,
+        user.username AS user_username,
+        learning_plan.id AS learning_plan_id,
+        learning_plan.user_id AS learning_plan_user_id,
+        learning_plan.career_id AS learning_plan_career_id,
+        learning_plan.plan_name,
+        learning_plan.progress,
+        learning_plan.status,
+        learning_plan.created_at,
+        learning_plan.updated_at,
+        learning_plan.start_time,
+        learning_plan.end_time,
+        careers.id AS careers_id,
+        careers.career_name,
+        careers.industry,
+        careers.salary_range
+        FROM user
+        LEFT JOIN learning_plan ON user.user_id = learning_plan.user_id
+        LEFT JOIN careers ON learning_plan.career_id = careers.id
+        WHERE user.username = #{username};
+    </select>
+
+    <!-- ResultMap字段完全匹配SQL返回的列名 -->
+    <resultMap id="userlearn" type="com.course.c202312010708.coursedesign.model.User">
+        <!-- 匹配SQL的user_user_id、user_username -->
+        <id property="user_id" column="user_user_id"/>
+        <association property="career" javaType="com.course.c202312010708.coursedesign.model.Career">
+            <id property="id" column="careers_id"/>
+            <result property="career_name" column="career_name"/>
+            <result property="industry" column="industry"/>
+            <result property="salary_range" column="salary_range"/>
+        </association>
+
+        <!-- 学习计划：匹配SQL的learning_plan_前缀列名 -->
+        <collection property="learn_plan" ofType="com.course.c202312010708.coursedesign.model.LearnPlan">
+            <id property="id" column="learning_plan_id"/>
+            <result property="user_id" column="learning_plan_user_id"/>
+            <result property="career_id" column="learning_plan_career_id"/>
+            <result property="plan_name" column="plan_name"/>
+            <result property="progress" column="progress"/>
+            <result property="status" column="status"/>
+            <result property="created_at" column="created_at" jdbcType="TIMESTAMP"/>
+            <result property="updated_at" column="updated_at" jdbcType="TIMESTAMP"/>
+            <result property="start_time" column="start_time" jdbcType="TIMESTAMP"/>
+            <result property="end_time" column="end_time" jdbcType="TIMESTAMP"/>
+
+            <!-- 职业信息：匹配SQL的careers_前缀列名 -->
+
+        </collection>
+
+    </resultMap>
+
+
+
+    <resultMap id="usereport" type="com.course.c202312010708.coursedesign.model.User">
+        <!-- 基础字段：用户ID -->
+        <id property="user_id" column="user_id"/>
+
+        <!-- 1. 先放association（必须在collection前面） -->
+        <association
+                property="assessmentReport"
+                javaType="com.course.c202312010708.coursedesign.model.AssessmentReport"
+                columnPrefix="ar_">
+            <id property="report_id" column="report_id"/>
+            <result property="report_title" column="report_title"/>
+            <result property="personality_score" column="personality_score"/>
+            <result property="interest_score" column="interest_score"/>
+            <result property="skill_score" column="skill_score"/>
+            <result property="values_summary" column="values_summary"/>
+            <result property="career_recommendation" column="career_recommendation"/>
+            <result property="ai_interpretation" column="ai_interpretation"/>
+            <result property="user_feedback" column="user_feedback"/>
+        </association>
+
+        <!-- 2. 再放collection -->
+        <collection
+                property="userAssessment"
+                ofType="com.course.c202312010708.coursedesign.model.UserAssessment"
+                columnPrefix="ua_">
+            <id property="id" column="assessment_id"/>
+            <result property="assessment_type" column="assessment_type"/>
+            <result property="device_type" column="device_type"/>
+            <result property="assessment_status" column="assessment_status"/>
+            <result property="ip_address" column="ip_address"/>
+            <result property="start_time" column="start_time"/>
+            <result property="end_time" column="end_time"/>
+        </collection>
+    </resultMap>
+
+    <select id="getUserDetailByUserName" parameterType="String" resultMap="userdetail">
+        select user.*,
+               user_detail.id,
+               user_detail.u_id,
+               user_detail.education_background,
+               user_detail.internship_experience,
+               user_detail.professional_cert,
+               user_detail.role_type,
+               user_detail.industry_preference
+        from user
+                 LEFT JOIN user_detail on user.user_id=user_detail.u_id
+        where username=#{username}
+    </select>
+
+    <resultMap id="userportarit" type="com.course.c202312010708.coursedesign.model.User">
+        <!--        实体类id 和数据库id-->
+        <id property="user_id" column="user_id"/>
+        <result property="username" column="username"/>
+        <result property="password" column="password"/>
+        <result property="email" column="email"/>
+        <result property="age" column="age"/>
+        <result property="avatar" column="avatar"/>
+        <result property="created_at" column="created_at"/>
+
+        <association property="portrait" javaType="com.course.c202312010708.coursedesign.model.UserPortrait">
+            <id property="portrait_id" column="portrait_id"/>
+            <result property="user_id" column="uiid"/>
+            <result property="ability_score" column="ability_score"/>
+            <result property="personality_trait" column="personality_trait"/>
+            <result property="development_suggestion" column="development_suggestion"/>
+            <result property="comprehensive_analysis" column="comprehensive_analysis"/>
+        </association>
+
+    </resultMap>
+
+    <resultMap id="userdetail" type="com.course.c202312010708.coursedesign.model.User">
+        <!--        实体类id 和数据库id-->
+        <id property="user_id" column="user_id"/>
+        <result property="username" column="username"/>
+        <result property="password" column="password"/>
+        <result property="email" column="email"/>
+        <result property="age" column="age"/>
+        <result property="avatar" column="avatar"/>
+        <result property="created_at" column="created_at"/>
+
+        <association property="detail" javaType="com.course.c202312010708.coursedesign.model.UserDetail">
+            <id property="id" column="id"/>
+            <result property="u_id" column="u_id"/>
+            <result property="role_type" column="role_type"/>
+            <result property="education_background" column="education_background"/>
+            <result property="internship_experience" column="internship_experience"/>
+            <result property="professional_cert" column="professional_cert"/>
+            <result property="industry_preference" column="industry_preference"/>
+        </association>
+
+    </resultMap>
+
+    <select id="selectDetailbyname" parameterType="String" resultMap="detail">
+        SELECT user.*,
+               user_portrait.portrait_id,
+               user_portrait.user_id as uiid,
+               user_portrait.ability_score,
+               user_portrait.personality_trait,
+               user_portrait.development_suggestion,
+               user_portrait.comprehensive_analysis,
+               user_detail.id,
+               user_detail.u_id,
+               user_detail.role_type,
+               user_detail.education_background,
+               user_detail.internship_experience,
+               user_detail.professional_cert,
+               user_detail.industry_preference
+        FROM user
+                 LEFT JOIN user_portrait on user.user_id=user_portrait.user_id
+                 LEFT JOIN user_detail on user.user_id=user_detail.u_id
+        where user.username LIKE CONCAT('%', #{username}, '%')
+    </select>
+
+    <resultMap id="detail" type="com.course.c202312010708.coursedesign.model.User">
+        <!--        实体类id 和数据库id-->
+        <id property="user_id" column="user_id"/>
+        <result property="username" column="username"/>
+        <result property="password" column="password"/>
+        <result property="email" column="email"/>
+        <result property="age" column="age"/>
+        <result property="avatar" column="avatar"/>
+        <result property="created_at" column="created_at"/>
+        <association property="portrait" javaType="com.course.c202312010708.coursedesign.model.UserPortrait">
+            <id property="portrait_id" column="portrait_id"/>
+            <result property="user_id" column="uiid"/>
+            <result property="ability_score" column="ability_score"/>
+            <result property="personality_trait" column="personality_trait"/>
+            <result property="development_suggestion" column="development_suggestion"/>
+            <result property="comprehensive_analysis" column="comprehensive_analysis"/>
+        </association>
+        <association property="detail" javaType="com.course.c202312010708.coursedesign.model.UserDetail">
+            <id property="id" column="id"/>
+            <result property="u_id" column="u_id"/>
+            <result property="role_type" column="role_type"/>
+            <result property="education_background" column="education_background"/>
+            <result property="internship_experience" column="internship_experience"/>
+            <result property="professional_cert" column="professional_cert"/>
+            <result property="industry_preference" column="industry_preference"/>
+        </association>
+
+    </resultMap>
+
+
+    <select id="searchUserPlanDetailByName" resultMap="userplandetail">
+        SELECT
+            learning_plan.id as pid,
+            learning_plan.plan_name,
+            learning_plan.start_time,
+            learning_plan.end_time,
+            learning_plan.progress,
+            learning_plan.status as plan_status, -- 给计划status加别名，避免冲突
+            learning_plan_detail.id as lpid,
+            learning_plan_detail.module_name,
+            learning_plan_detail.task_name,
+            learning_plan_detail.task_type,
+            learning_plan_detail.estimated_hours,
+            learning_plan_detail.scheduled_month,
+            learning_plan_detail.scheduled_week,
+            learning_plan_detail.actual_complete_time,
+            learning_plan_detail.score,
+            learning_plan_detail.status as task_status, -- 给任务status加别名
+            learning_plan_detail.progress_contribution,
+            learning_plan_detail.notes,
+            -- 补充新增的两个字段
+            learning_plan_detail.last_learn_time,
+            learning_plan_detail.learn_duration,
+            skills.id as sid,
+            skills.skill_name,
+            skills.skill_type,
+            skills.category,
+            skills.description,
+            skills.proficiency
+        FROM learning_plan
+                 JOIN learning_plan_detail ON learning_plan.id = learning_plan_detail.plan_id
+                 JOIN skills ON skills.id = learning_plan_detail.skill_id
+        WHERE learning_plan.user_id = (SELECT user_id FROM user WHERE username = #{username}) -- 简化关联，避免冗余
+    </select>
+
+    <select id="findMatchIdByUserIdAndTopJob" resultType="java.lang.Integer">
+        SELECT match_id FROM career_match_result
+        WHERE user_id = #{userId}
+          AND (top1_job = #{topJob} OR top1_job LIKE CONCAT('%', #{topJob}, '%'))
+        ORDER BY match_time DESC
+        LIMIT 1
+    </select>
+
+    <!-- 与 career_match_result（AI 测评写入）对齐；原 user_career_match 会导致 match_id 对不上、学习计划无差距数据 -->
+    <select id="searchskillgapByid" resultMap="skillgap">
+        SELECT
+            cmr.match_id,
+            skill_gap_analysis.gap_id,
+            skill_gap_analysis.match_id as mid,
+            skill_gap_analysis.gap_level,
+            skill_gap_analysis.hard_skill_gap,
+            skill_gap_analysis.required_course,
+            skill_gap_analysis.soft_skill_gap,
+            skill_gap_analysis.required_certificate,
+            skill_gap_analysis.gap_report_url,
+            skill_gap_analysis.analysis_time,
+            skill_gap_analysis.update_time
+        FROM career_match_result cmr
+                 JOIN skill_gap_analysis ON cmr.match_id = skill_gap_analysis.match_id
+        WHERE cmr.match_id = #{match_id}
+    </select>
+
+    <select id="countNewUsersGroupedFrom" resultType="map">
+        SELECT DATE(created_at) AS stat_day, COUNT(*) AS cnt
+        FROM user
+        WHERE created_at IS NOT NULL
+          AND created_at &gt;= #{start}
+        GROUP BY DATE(created_at)
+        ORDER BY stat_day ASC
+    </select>
+
+    <insert id="insertSkillGapAnalysis" parameterType="com.course.c202312010708.coursedesign.model.SkillGap"
+            useGeneratedKeys="true" keyProperty="gap_id">
+        INSERT INTO skill_gap_analysis (match_id, gap_level, hard_skill_gap, required_course, soft_skill_gap,
+                                        required_certificate, gap_report_url, analysis_time)
+        VALUES (#{match_id}, #{gap_level}, #{hard_skill_gap}, #{required_course}, #{soft_skill_gap},
+                #{required_certificate}, #{gap_report_url}, NOW())
+    </insert>
+
+    <resultMap id="skillgap" type="com.course.c202312010708.coursedesign.model.UserCareer">
+        <!-- User主表字段映射 -->
+        <id property="match_id" column="match_id"/>
+
+        <!-- 集合映射UserCareer（ofType对应UserCareer类型） -->
+        <collection property="skillGap" ofType="com.course.c202312010708.coursedesign.model.SkillGap">
+            <id property="gap_id" column="gap_id"/>
+            <result property="match_id" column="mid"/>  <!-- 补充UserCareer的career_id映射 -->
+            <result property="gap_level" column="gap_level"/>  <!-- 避免和User的user_id冲突 -->
+            <result property="hard_skill_gap" column="hard_skill_gap"/>
+            <result property="required_course" column="required_course"/>
+            <result property="soft_skill_gap" column="soft_skill_gap"/>
+            <result property="required_certificate" column="required_certificate"/>
+            <result property="gap_report_url" column="gap_report_url"/>
+            <result property="analysis_time" column="analysis_time"/>
+            <result property="update_time" column="update_time"/>
+
+        </collection>
+    </resultMap>
+
+
+    <resultMap id="userplandetail" type="com.course.c202312010708.coursedesign.model.User">
+        <id property="user_id" column="pid"/> <!-- 占位，不影响核心映射 -->
+        <!-- 学习计划列表（一对多） -->
+        <collection property="learn_plan" ofType="com.course.c202312010708.coursedesign.model.LearnPlan">
+            <id property="id" column="pid"/>
+            <result property="plan_name" column="plan_name"/>
+            <result property="start_time" column="start_time"/>
+            <result property="end_time" column="end_time"/>
+            <result property="progress" column="progress"/>
+            <result property="status" column="plan_status"/> <!-- 匹配计划status别名 -->
+
+            <!-- 学习任务列表（一个计划对应多个任务，用collection） -->
+            <collection property="learn_detail" ofType="com.course.c202312010708.coursedesign.model.LearnDetail">
+                <id property="id" column="lpid"/>
+                <result property="module_name" column="module_name"/>
+                <result property="task_name" column="task_name"/>
+                <result property="task_type" column="task_type"/>
+                <result property="estimated_hours" column="estimated_hours"/>
+                <result property="scheduled_month" column="scheduled_month"/>
+                <result property="scheduled_week" column="scheduled_week"/>
+                <result property="actual_complete_time" column="actual_complete_time"/>
+                <result property="score" column="score"/>
+                <result property="status" column="task_status"/> <!-- 匹配任务status别名 -->
+                <result property="progress_contribution" column="progress_contribution"/>
+                <result property="notes" column="notes"/>
+                <result property="last_learn_time" column="last_learn_time"/> <!-- 新增字段 -->
+                <result property="learn_duration" column="learn_duration"/> <!-- 新增字段 -->
+
+                <!-- 技能是任务的属性，挂在learn_detail下 -->
+                <association property="skill" javaType="com.course.c202312010708.coursedesign.model.Skill">
+                    <id property="id" column="sid"/>
+                    <result property="skill_name" column="skill_name"/>
+                    <result property="skill_type" column="skill_type"/>
+                    <result property="category" column="category"/>
+                    <result property="description" column="description"/>
+                    <result property="proficiency" column="proficiency"/>
+                </association>
+            </collection>
+        </collection>
+    </resultMap>
+
+
+    <!-- 对应的查询SQL，给Career字段加别名 -->
+    <!-- UserMapper.xml 中的查询语句 -->
+    <select id="searchUserCareerByName" resultMap="searchUserCareerByName">
+        SELECT
+            u.user_id,
+            uc.match_id,
+            uc.career_id,
+            uc.user_id AS uc_user_id,
+            uc.match_score,
+            uc.match_dimension,
+            uc.match_basis,
+            uc.recommend_reason,
+            uc.recommend_priority,
+            uc.is_favorite,
+            uc.create_time,
+            uc.update_time,
+            -- 给Career表字段加cr_前缀别名，避免冲突
+            cr.id AS cr_id,
+            cr.career_name AS cr_career_name,
+            cr.industry AS cr_industry,
+            cr.description AS cr_description,
+            cr.salary_range AS cr_salary_range,
+            cr.demand_trend AS cr_demand_trend
+        FROM `user` u
+                 JOIN user_career_match uc ON u.user_id = uc.user_id
+                 JOIN careers cr ON uc.career_id = cr.id  -- 关联UserCareer和Career
+        WHERE u.username = #{username}
+    </select>
+
+    <resultMap id="searchUserCareerByName" type="com.course.c202312010708.coursedesign.model.User">
+        <!-- User主表字段映射 -->
+        <id property="user_id" column="user_id"/>
+
+        <!-- 集合映射UserCareer（ofType对应UserCareer类型） -->
+        <collection property="userCareer" ofType="com.course.c202312010708.coursedesign.model.UserCareer">
+            <id property="match_id" column="match_id"/>
+            <result property="career_id" column="career_id"/>  <!-- 补充UserCareer的career_id映射 -->
+            <result property="user_id" column="uc_user_id"/>  <!-- 避免和User的user_id冲突 -->
+            <result property="match_score" column="match_score"/>
+            <result property="match_dimension" column="match_dimension"/>
+            <result property="match_basis" column="match_basis"/>
+            <result property="recommend_reason" column="recommend_reason"/>
+            <result property="recommend_priority" column="recommend_priority"/>
+            <result property="is_favorite" column="is_favorite"/>
+            <result property="create_time" column="create_time"/>
+            <result property="update_time" column="update_time"/>
+
+            <!-- 关联Career，匹配SQL中cr_前缀的别名 -->
+            <association property="career" javaType="com.course.c202312010708.coursedesign.model.Career">
+                <id property="id" column="cr_id"/>  <!-- 对应SQL的cr_id -->
+                <result property="career_name" column="cr_career_name"/>  <!-- 对应SQL的cr_career_name -->
+                <result property="industry" column="cr_industry"/>
+                <result property="description" column="cr_description"/>
+                <result property="salary_range" column="cr_salary_range"/>
+                <result property="demand_trend" column="cr_demand_trend"/>
+            </association>
+        </collection>
+    </resultMap>
+
+    <!-- 更新用户状态 -->
+    <update id="updateUserStatus" parameterType="map">
+        UPDATE user
+        SET status = #{status}
+        WHERE user_id = #{user_id}
+    </update>
+
+    <!-- 为所有status为null的用户设置默认状态1 -->
+    <update id="setDefaultStatusForNullUsers">
+        UPDATE user
+        SET status = 1
+        WHERE status IS NULL
+    </update>
+
+</mapper>

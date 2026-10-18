@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.course.c202312010708.coursedesign.mapper.CareerMatchResultMapper">
+
+    <!-- 基础结果映射（匹配结果表字段） -->
+    <resultMap id="BaseResultMap" type="com.course.c202312010708.coursedesign.model.CareerMatchResult">
+        <id column="match_id" property="matchId"/>
+        <result column="user_id" property="userId"/>
+        <result column="top1_job" property="top1Job"/>
+        <result column="match_score" property="matchScore"/>
+        <result column="top2_job" property="top2Job"/>
+        <result column="top2_score" property="top2Score"/>
+        <result column="match_time" property="matchTime"/>
+        <result column="is_favorite" property="isFavorite"/>
+    </resultMap>
+
+    <!-- 关联结果映射（匹配结果+差距分析） -->
+    <resultMap id="MatchWithGapResultMap" type="com.course.c202312010708.coursedesign.model.CareerMatchResult" extends="BaseResultMap">
+        <association property="careerGapAnalysis" javaType="com.course.c202312010708.coursedesign.model.CareerGapAnalysis">
+            <id column="gap_id" property="gapId"/>
+            <result column="match_id" property="matchId"/>
+            <result column="skill_gap" property="skillGap"/>
+            <result column="required_course" property="requiredCourse"/>
+            <result column="required_certificate" property="requiredCertificate"/>
+            <result column="soft_skill_gap" property="softSkillGap"/>
+            <result column="file_url" property="fileUrl"/>
+            <result column="analysis_time" property="analysisTime"/>
+        </association>
+    </resultMap>
+
+    <!-- 新增匹配结果（自增主键回显） -->
+    <insert id="addCareerMatchResult" parameterType="com.course.c202312010708.coursedesign.model.CareerMatchResult" useGeneratedKeys="true" keyProperty="matchId">
+        INSERT INTO career_match_result (user_id, top1_job, match_score, top2_job, top2_score, match_time)
+        VALUES (#{userId}, #{top1Job}, #{matchScore}, #{top2Job}, #{top2Score}, #{matchTime})
+    </insert>
+
+    <!-- 根据ID查询匹配结果 -->
+    <select id="selectCareerMatchResultByMatchId" resultMap="BaseResultMap" parameterType="java.lang.Integer">
+        SELECT * FROM career_match_result WHERE match_id = #{matchId}
+    </select>
+
+    <!-- 分页+条件查询（关联差距分析） -->
+    <select id="selectMatchWithGapByPage" resultMap="MatchWithGapResultMap">
+        SELECT cmr.*, cga.* FROM career_match_result cmr
+        LEFT JOIN career_gap_analysis cga ON cmr.match_id = cga.match_id
+        <where>
+            <if test="top1Job != null and top1Job != ''">
+                AND cmr.top1_job LIKE CONCAT('%', #{top1Job}, '%')
+            </if>
+            <if test="minScore != null">
+                AND cmr.match_score >= #{minScore}
+            </if>
+        </where>
+        <!-- 新增排序：按 match_id 正序（或按 match_time 正序） -->
+        ORDER BY cmr.match_id ASC
+    </select>
+
+    <!-- 更新匹配结果（非空字段才更新） -->
+    <update id="updateCareerMatchResult" parameterType="com.course.c202312010708.coursedesign.model.CareerMatchResult">
+        UPDATE career_match_result
+        <set>
+            <if test="userId != null">user_id = #{userId},</if>
+            <if test="top1Job != null">top1_job = #{top1Job},</if>
+            <if test="matchScore != null">match_score = #{matchScore},</if>
+            <if test="top2Job != null">top2_job = #{top2Job},</if>
+            <if test="top2Score != null">top2_score = #{top2Score},</if>
+            <if test="matchTime != null">match_time = #{matchTime},</if>
+        </set>
+        WHERE match_id = #{matchId}
+    </update>
+
+    <!-- 根据ID删除匹配结果 -->
+    <delete id="deleteCareerMatchResultByMatchId" parameterType="java.lang.Integer">
+        DELETE FROM career_match_result WHERE match_id = #{matchId}
+    </delete>
+
+    <!-- 更新收藏状态 -->
+    <update id="updateFavoriteStatus">
+        UPDATE career_match_result SET is_favorite = #{isFavorite} WHERE match_id = #{matchId}
+    </update>
+
+    <!-- 条件搜索（关联差距分析，无分页） -->
+    <select id="searchCareerMatchResultByCondition" resultMap="MatchWithGapResultMap">
+        SELECT cmr.*, cga.* FROM career_match_result cmr
+        LEFT JOIN career_gap_analysis cga ON cmr.match_id = cga.match_id
+        <where>
+            <if test="top1Job != null and top1Job != ''">
+                AND cmr.top1_job LIKE CONCAT('%', #{top1Job}, '%')
+            </if>
+            <if test="minScore != null">
+                AND cmr.match_score >= #{minScore}
+            </if>
+        </where>
+        ORDER BY cmr.match_time DESC
+    </select>
+    <!-- 根据用户ID查询匹配结果（按时间倒序取最新） -->
+    <select id="getCareerMatchByUserId" resultMap="BaseResultMap">
+        SELECT * FROM career_match_result WHERE user_id = #{userId} ORDER BY match_time DESC
+    </select>
+
+</mapper>

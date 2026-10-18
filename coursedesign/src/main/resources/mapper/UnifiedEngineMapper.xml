@@ -1,0 +1,151 @@
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.course.c202312010708.coursedesign.mapper.UnifiedEngineMapper">
+
+    <insert id="insertFeatureSnapshot" parameterType="com.course.c202312010708.coursedesign.model.UnifiedFeatureSnapshot" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO unified_feature_snapshot (
+            user_id,
+            career_name,
+            dim_scores_json,
+            assessment_text,
+            ability_tags_json,
+            trace_count,
+            model_provider,
+            model_name,
+            created_at
+        ) VALUES (
+            #{userId},
+            #{careerName},
+            #{dimScoresJson},
+            #{assessmentText},
+            #{abilityTagsJson},
+            #{traceCount},
+            #{modelProvider},
+            #{modelName},
+            NOW()
+        )
+    </insert>
+
+    <insert id="insertDecisionLog" parameterType="com.course.c202312010708.coursedesign.model.UnifiedDecisionLog" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO unified_decision_log (
+            user_id,
+            feature_snapshot_id,
+            decision_version,
+            career_type,
+            ahp_match_score,
+            recommended_top_skill,
+            base_reward,
+            enhanced_reward,
+            policy_arm,
+            policy_reward,
+            observed_reward,
+            feedback_applied,
+            decision_json,
+            created_at
+        ) VALUES (
+            #{userId},
+            #{featureSnapshotId},
+            #{decisionVersion},
+            #{careerType},
+            #{ahpMatchScore},
+            #{recommendedTopSkill},
+            #{baseReward},
+            #{enhancedReward},
+            #{policyArm},
+            #{policyReward},
+            #{observedReward},
+            #{feedbackApplied},
+            #{decisionJson},
+            NOW()
+        )
+    </insert>
+
+    <select id="selectLatestDecisionByUserId" resultType="com.course.c202312010708.coursedesign.model.UnifiedDecisionLog">
+        SELECT
+            id,
+            user_id AS userId,
+            feature_snapshot_id AS featureSnapshotId,
+            decision_version AS decisionVersion,
+            career_type AS careerType,
+            ahp_match_score AS ahpMatchScore,
+            recommended_top_skill AS recommendedTopSkill,
+            base_reward AS baseReward,
+            enhanced_reward AS enhancedReward,
+            policy_arm AS policyArm,
+            policy_reward AS policyReward,
+            observed_reward AS observedReward,
+            feedback_applied AS feedbackApplied,
+            decision_json AS decisionJson,
+            created_at AS createdAt
+        FROM unified_decision_log
+        WHERE user_id = #{userId}
+        ORDER BY id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectAllPolicyStats" resultType="com.course.c202312010708.coursedesign.model.UnifiedPolicyStat">
+        SELECT id, policy_arm AS policyArm, pull_count AS pullCount, avg_reward AS avgReward
+        FROM unified_policy_stat
+    </select>
+
+    <insert id="insertPolicyStat" parameterType="com.course.c202312010708.coursedesign.model.UnifiedPolicyStat" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO unified_policy_stat (policy_arm, pull_count, avg_reward)
+        VALUES (#{policyArm}, #{pullCount}, #{avgReward})
+    </insert>
+
+    <update id="updatePolicyStat" parameterType="com.course.c202312010708.coursedesign.model.UnifiedPolicyStat">
+        UPDATE unified_policy_stat
+        SET pull_count = #{pullCount}, avg_reward = #{avgReward}
+        WHERE id = #{id}
+    </update>
+
+    <select id="selectLatestUnappliedDecisionByUserId" resultType="com.course.c202312010708.coursedesign.model.UnifiedDecisionLog">
+        SELECT
+            id,
+            user_id AS userId,
+            feature_snapshot_id AS featureSnapshotId,
+            decision_version AS decisionVersion,
+            career_type AS careerType,
+            ahp_match_score AS ahpMatchScore,
+            recommended_top_skill AS recommendedTopSkill,
+            base_reward AS baseReward,
+            enhanced_reward AS enhancedReward,
+            policy_arm AS policyArm,
+            policy_reward AS policyReward,
+            observed_reward AS observedReward,
+            feedback_applied AS feedbackApplied,
+            decision_json AS decisionJson,
+            created_at AS createdAt
+        FROM unified_decision_log
+        WHERE user_id = #{userId}
+          AND policy_arm IS NOT NULL
+          AND policy_arm != ''
+          AND feedback_applied = 0
+        ORDER BY id DESC
+        LIMIT 1
+    </select>
+
+    <update id="markDecisionFeedbackApplied">
+        UPDATE unified_decision_log
+        SET observed_reward = #{observedReward},
+            feedback_applied = #{feedbackApplied}
+        WHERE id = #{id}
+    </update>
+
+    <select id="selectVersionMetrics" resultType="map">
+        SELECT
+            ud.decision_version AS decisionVersion,
+            COUNT(ud.id) AS decisionCount,
+            ROUND(AVG(ud.policy_reward), 3) AS avgPolicyReward,
+            ROUND(AVG(CASE WHEN ud.feedback_applied = 1 THEN ud.observed_reward END), 3) AS avgObservedReward,
+            SUM(CASE WHEN ud.feedback_applied = 1 THEN 1 ELSE 0 END) AS feedbackCount,
+            ROUND(AVG(CASE WHEN lt.status = 1 OR lt.event_type = 'complete' THEN 1 ELSE 0 END), 3) AS completionRate,
+            ROUND(AVG(COALESCE(lt.progress, 0)), 2) AS avgProgress
+        FROM unified_decision_log ud
+        LEFT JOIN learning_trace lt ON lt.decision_log_id = ud.id
+        WHERE ud.decision_version = #{decisionVersion}
+        GROUP BY ud.decision_version
+        ORDER BY MAX(ud.id) DESC
+        LIMIT #{limit}
+    </select>
+
+</mapper>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.course.c202312010708.coursedesign.mapper.UserCareerEventMapper">
+
+    <resultMap id="EventMap" type="com.course.c202312010708.coursedesign.model.UserCareerEvent">
+        <id property="id" column="id"/>
+        <result property="user_id" column="user_id"/>
+        <result property="event_type" column="event_type"/>
+        <result property="ref_type" column="ref_type"/>
+        <result property="ref_id" column="ref_id"/>
+        <result property="payload_json" column="payload_json" jdbcType="VARCHAR"/>
+        <result property="created_at" column="created_at"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.course.c202312010708.coursedesign.model.UserCareerEvent" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO user_career_event (user_id, event_type, ref_type, ref_id, payload_json)
+        VALUES (#{user_id}, #{event_type}, #{ref_type}, #{ref_id}, #{payload_json})
+    </insert>
+
+    <select id="listByUserId" resultMap="EventMap">
+        SELECT id, user_id, event_type, ref_type, ref_id, payload_json, created_at
+        FROM user_career_event
+        WHERE user_id = #{userId}
+        ORDER BY id DESC
+        LIMIT #{limit}
+    </select>
+</mapper>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.course.c202312010708.coursedesign.mapper.InterviewQuestionBankMapper">
+
+    <select id="selectRandomTechnical" resultType="com.course.c202312010708.coursedesign.model.InterviewQuestionBank">
+        SELECT id, category, difficulty, question, answer, tags, source
+        FROM interview_question_bank
+        WHERE category != '职业规划'
+        ORDER BY RAND()
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectRandomByCategory" resultType="com.course.c202312010708.coursedesign.model.InterviewQuestionBank">
+        SELECT id, category, difficulty, question, answer, tags, source
+        FROM interview_question_bank
+        WHERE category = #{category}
+        ORDER BY RAND()
+        LIMIT #{limit}
+    </select>
+
+</mapper>

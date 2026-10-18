@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.course.c202312010708.coursedesign.mapper.AssessmentReportMapper">
+
+    <resultMap id="AssessmentReportMap" type="com.course.c202312010708.coursedesign.model.AssessmentReport">
+        <id property="report_id" column="report_id"/>
+        <result property="assessment_id" column="assessment_id"/>
+        <result property="user_id" column="user_id"/>
+        <result property="user_feedback" column="user_feedback"/>
+        <result property="report_title" column="report_title"/>
+        <result property="personality_score" column="personality_score" jdbcType="VARCHAR"/>
+        <result property="interest_score" column="interest_score" jdbcType="VARCHAR"/>
+        <result property="skill_score" column="skill_score" jdbcType="VARCHAR"/>
+        <result property="values_summary" column="values_summary"/>
+        <result property="career_recommendation" column="career_recommendation"/>
+        <result property="ai_interpretation" column="ai_interpretation"/>
+        <result property="report_generate_time" column="report_generate_time"/>
+        <result property="download_count" column="download_count"/>
+        <result property="create_time" column="create_time"/>
+        <result property="update_time" column="update_time"/>
+    </resultMap>
+
+    <!-- 新增测评报告 -->
+    <insert id="addAssessmentReport" parameterType="com.course.c202312010708.coursedesign.model.AssessmentReport" useGeneratedKeys="true" keyProperty="report_id">
+        INSERT INTO user_assessment_report
+        (assessment_id, user_id, report_title, personality_score, interest_score,
+         skill_score, values_summary, career_recommendation, ai_interpretation,
+         report_generate_time, download_count, user_feedback)
+        VALUES
+            (#{assessment_id}, #{user_id}, #{report_title}, #{personality_score}, #{interest_score},
+             #{skill_score}, #{values_summary}, #{career_recommendation}, #{ai_interpretation},
+             #{report_generate_time}, #{download_count}, #{user_feedback})
+    </insert>
+
+    <!-- 根据测评ID查询报告 -->
+    <select id="getByAssessmentId" parameterType="Long" resultMap="AssessmentReportMap">
+        SELECT * FROM user_assessment_report
+        WHERE assessment_id = #{assessmentId}
+    </select>
+
+    <!-- 根据报告ID查询 -->
+    <select id="getById" parameterType="Long" resultMap="AssessmentReportMap">
+        SELECT * FROM user_assessment_report
+        WHERE report_id = #{reportId}
+    </select>
+
+    <!-- 根据用户ID查询报告列表 -->
+    <select id="getByUserId" parameterType="Integer" resultMap="AssessmentReportMap">
+        SELECT * FROM user_assessment_report
+        WHERE user_id = #{userId}
+        ORDER BY report_generate_time DESC
+    </select>
+
+    <!-- 获取用户最新报告 -->
+    <select id="getLatestByUserId" parameterType="Integer" resultMap="AssessmentReportMap">
+        SELECT * FROM user_assessment_report
+        WHERE user_id = #{userId}
+        ORDER BY report_generate_time DESC
+            LIMIT 1
+    </select>
+
+    <!-- 分页查询报告 -->
+    <select id="getReportsByPage" resultMap="AssessmentReportMap">
+        SELECT * FROM user_assessment_report
+        WHERE user_id = #{userId}
+        ORDER BY report_generate_time DESC
+            LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <!-- 更新测评报告 -->
+    <update id="updateAssessmentReport" parameterType="com.course.c202312010708.coursedesign.model.AssessmentReport">
+        UPDATE user_assessment_report
+        SET
+            report_title = #{report_title},
+            personality_score = #{personality_score},
+            interest_score = #{interest_score},
+            skill_score = #{skill_score},
+            values_summary = #{values_summary},
+            career_recommendation = #{career_recommendation},
+            ai_interpretation = #{ai_interpretation},
+            user_feedback = #{user_feedback},
+            update_time = NOW()
+        WHERE report_id = #{report_id}
+    </update>
+
+    <!-- 删除测评报告 -->
+    <delete id="deleteAssessmentReport" parameterType="Long">
+        DELETE FROM user_assessment_report WHERE report_id = #{reportId}
+    </delete>
+
+    <!-- 增加下载次数 -->
+    <update id="incrementDownloadCount" parameterType="Long">
+        UPDATE user_assessment_report
+        SET download_count = download_count + 1,
+            update_time = NOW()
+        WHERE report_id = #{reportId}
+    </update>
+
+    <!-- 更新用户反馈 -->
+    <update id="updateUserFeedback">
+        UPDATE user_assessment_report
+        SET user_feedback = #{feedback},
+            update_time = NOW()
+        WHERE report_id = #{reportId}
+    </update>
+
+</mapper>

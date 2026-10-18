@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.course.c202312010708.coursedesign.mapper.InterviewQuestionMapper">
+
+    <!-- resultMap 用于字段映射 -->
+    <resultMap id="questionResultMap" type="com.course.c202312010708.coursedesign.model.InterviewQuestion">
+        <id property="id" column="id"/>
+        <result property="interviewId" column="interview_id"/>
+        <result property="questionType" column="question_type"/>
+        <result property="category" column="category"/>
+        <result property="difficulty" column="difficulty"/>
+        <result property="question" column="question"/>
+        <result property="questionContext" column="question_context"/>
+        <result property="correctAnswer" column="correct_answer"/>
+        <result property="timeLimit" column="time_limit"/>
+        <result property="sortOrder" column="sort_order"/>
+        <result property="answer" column="answer"/>
+        <result property="answerType" column="answer_type"/>
+        <result property="answerTime" column="answer_time"/>
+        <result property="answerDuration" column="answer_duration"/>
+        <result property="attemptCount" column="attempt_count"/>
+        <result property="score" column="score"/>
+        <result property="maxScore" column="max_score"/>
+        <result property="accuracy" column="accuracy"/>
+        <result property="comment" column="comment"/>
+        <result property="evaluationCriteria" column="evaluation_criteria"/>
+        <result property="aiAnalysis" column="ai_analysis"/>
+        <result property="aiSuggestion" column="ai_suggestion"/>
+        <result property="aiKeywords" column="ai_keywords"/>
+        <result property="aiConfidence" column="ai_confidence"/>
+        <result property="interviewerFeedback" column="interviewer_feedback"/>
+        <result property="interviewerScore" column="interviewer_score"/>
+        <result property="interviewerNotes" column="interviewer_notes"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="isRequired" column="is_required"/>
+        <result property="questionSource" column="question_source"/>
+        <result property="tags" column="tags"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.course.c202312010708.coursedesign.model.InterviewQuestion">
+        INSERT INTO interview_question (interview_id, question, answer, correct_answer, score, comment, ai_analysis, ai_suggestion, sort_order)
+        VALUES (#{interviewId}, #{question}, #{answer}, #{correctAnswer}, #{score}, #{comment}, #{aiAnalysis}, #{aiSuggestion}, #{sortOrder})
+    </insert>
+
+    <insert id="batchInsert" parameterType="java.util.List">
+        INSERT INTO interview_question (interview_id, question, answer, correct_answer, score, comment, ai_analysis, ai_suggestion, sort_order)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.interviewId}, #{item.question}, #{item.answer}, #{item.correctAnswer}, #{item.score}, #{item.comment}, #{item.aiAnalysis}, #{item.aiSuggestion}, #{item.sortOrder})
+        </foreach>
+    </insert>
+
+    <select id="selectById" parameterType="Integer" resultMap="questionResultMap">
+        SELECT * FROM interview_question WHERE id = #{id}
+    </select>
+
+    <select id="selectByInterviewId" parameterType="Integer" resultMap="questionResultMap">
+        SELECT * FROM interview_question WHERE interview_id = #{interviewId} ORDER BY sort_order ASC
+    </select>
+
+    <update id="updateById" parameterType="com.course.c202312010708.coursedesign.model.InterviewQuestion">
+        UPDATE interview_question
+        SET answer = #{answer}, score = #{score}, comment = #{comment}, ai_analysis = #{aiAnalysis}, ai_suggestion = #{aiSuggestion}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteByInterviewId" parameterType="Integer">
+        DELETE FROM interview_question WHERE interview_id = #{interviewId}
+    </delete>
+
+</mapper>

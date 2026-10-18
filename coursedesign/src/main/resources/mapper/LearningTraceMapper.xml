@@ -1,0 +1,96 @@
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.course.c202312010708.coursedesign.mapper.LearningTraceMapper">
+
+    <insert id="insertTrace" parameterType="com.course.c202312010708.coursedesign.model.LearningTrace" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO learning_trace (
+            user_id,
+            plan_id,
+            decision_log_id,
+            decision_version,
+            task_title,
+            event_type,
+            progress,
+            status,
+            resource_url,
+            meta_json,
+            created_at
+        ) VALUES (
+            #{userId},
+            #{planId},
+            #{decisionLogId},
+            #{decisionVersion},
+            #{taskTitle},
+            #{eventType},
+            #{progress},
+            #{status},
+            #{resourceUrl},
+            #{metaJson},
+            NOW()
+        )
+    </insert>
+
+    <select id="selectByUserId" resultType="com.course.c202312010708.coursedesign.model.LearningTrace">
+        SELECT
+            id,
+            user_id AS userId,
+            plan_id AS planId,
+            decision_log_id AS decisionLogId,
+            decision_version AS decisionVersion,
+            task_title AS taskTitle,
+            event_type AS eventType,
+            progress,
+            status,
+            resource_url AS resourceUrl,
+            meta_json AS metaJson,
+            created_at AS createdAt
+        FROM learning_trace
+        WHERE user_id = #{userId}
+        ORDER BY id DESC
+        LIMIT 200
+    </select>
+
+    <select id="selectRecentByPlanId" resultType="com.course.c202312010708.coursedesign.model.LearningTrace">
+        SELECT
+            id,
+            user_id AS userId,
+            plan_id AS planId,
+            decision_log_id AS decisionLogId,
+            decision_version AS decisionVersion,
+            task_title AS taskTitle,
+            event_type AS eventType,
+            progress,
+            status,
+            resource_url AS resourceUrl,
+            meta_json AS metaJson,
+            created_at AS createdAt
+        FROM learning_trace
+        WHERE plan_id = #{planId}
+        ORDER BY id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectRecentForAdmin" resultType="com.course.c202312010708.coursedesign.model.LearningTrace">
+        SELECT
+            id,
+            user_id AS userId,
+            plan_id AS planId,
+            decision_log_id AS decisionLogId,
+            decision_version AS decisionVersion,
+            task_title AS taskTitle,
+            event_type AS eventType,
+            progress,
+            status,
+            resource_url AS resourceUrl,
+            meta_json AS metaJson,
+            created_at AS createdAt
+        FROM learning_trace
+        <where>
+            <if test="userId != null">
+                AND user_id = #{userId}
+            </if>
+        </where>
+        ORDER BY id DESC
+        LIMIT #{limit}
+    </select>
+
+</mapper>

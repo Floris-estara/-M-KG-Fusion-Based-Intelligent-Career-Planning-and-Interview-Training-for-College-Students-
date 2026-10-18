@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.course.c202312010708.coursedesign.mapper.UserCareerSnapshotMapper">
+
+    <resultMap id="SnapMap" type="com.course.c202312010708.coursedesign.model.UserCareerSnapshot">
+        <id property="user_id" column="user_id"/>
+        <result property="snapshot_json" column="snapshot_json" jdbcType="VARCHAR"/>
+        <result property="schema_version" column="schema_version"/>
+        <result property="created_at" column="created_at"/>
+        <result property="updated_at" column="updated_at"/>
+    </resultMap>
+
+    <select id="selectByUserId" resultMap="SnapMap">
+        SELECT user_id, snapshot_json, schema_version, created_at, updated_at
+        FROM user_career_snapshot
+        WHERE user_id = #{userId}
+    </select>
+
+    <insert id="upsert">
+        INSERT INTO user_career_snapshot (user_id, snapshot_json, schema_version)
+        VALUES (#{userId}, #{snapshotJson}, #{schemaVersion})
+        ON DUPLICATE KEY UPDATE
+            snapshot_json = VALUES(snapshot_json),
+            schema_version = VALUES(schema_version)
+    </insert>
+</mapper>

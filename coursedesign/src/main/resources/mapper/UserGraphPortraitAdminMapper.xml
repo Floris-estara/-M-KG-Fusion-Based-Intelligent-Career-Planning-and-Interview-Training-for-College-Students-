@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.course.c202312010708.coursedesign.mapper.UserGraphPortraitAdminMapper">
+
+    <select id="listActiveSummary" resultType="map">
+        SELECT user_id           AS userId,
+               target_career     AS targetCareer,
+               target_city       AS targetCity,
+               skill_gap_score   AS skillGapScore,
+               updated_at        AS updatedAt
+        FROM user_graph_portrait
+        WHERE status = 1
+        ORDER BY updated_at DESC
+        LIMIT #{limit}
+    </select>
+</mapper>

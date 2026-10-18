@@ -1,0 +1,173 @@
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.course.c202312010708.coursedesign.mapper.CareerMapper">
+    <select id="searchUserCareer" resultMap="usercareer">
+        SELECT
+            user.*,
+            user_career_match.match_id,
+            user_career_match.career_id,
+            user_career_match.user_id,
+            user_career_match.match_score,
+            user_career_match.match_dimension,
+            user_career_match.match_basis,
+            user_career_match.recommend_reason,
+            user_career_match.recommend_priority,
+            user_career_match.is_favorite,
+            user_career_match.create_time,
+            user_career_match.update_time,
+            careers.id,
+            careers.career_name,
+            careers.industry,
+            careers.description,
+            careers.salary_range,
+            careers.demand_trend
+        FROM user
+                 LEFT JOIN user_career_match  ON user.user_id = user_career_match.user_id
+                 LEFT JOIN careers  ON user_career_match.career_id = careers.id
+    </select>
+
+    <!-- 支持搜索参数的方法 -->
+    <select id="searchUserCareerWithParams" resultMap="usercareer">
+        SELECT
+            user.*,
+            user_career_match.match_id,
+            user_career_match.career_id,
+            user_career_match.user_id,
+            user_career_match.match_score,
+            user_career_match.match_dimension,
+            user_career_match.match_basis,
+            user_career_match.recommend_reason,
+            user_career_match.recommend_priority,
+            user_career_match.is_favorite,
+            user_career_match.create_time,
+            user_career_match.update_time,
+            careers.id,
+            careers.career_name,
+            careers.industry,
+            careers.description,
+            careers.salary_range,
+            careers.demand_trend
+        FROM user
+                 LEFT JOIN user_career_match  ON user.user_id = user_career_match.user_id
+                 LEFT JOIN careers  ON user_career_match.career_id = careers.id
+        <where>
+            <if test="username != null and username != ''">
+                AND user.username LIKE CONCAT('%', #{username}, '%')
+            </if>
+            <if test="careerName != null and careerName != ''">
+                AND careers.career_name LIKE CONCAT('%', #{careerName}, '%')
+            </if>
+            <if test="isFavorite != null">
+                AND user_career_match.is_favorite = #{isFavorite}
+            </if>
+        </where>
+    </select>
+
+
+    <resultMap id="usercareer" type="com.course.c202312010708.coursedesign.model.User">
+        <id property="user_id" column="user_id"/>
+        <result property="username" column="username"/>
+        <result property="email" column="email"/>
+        <result property="age" column="age"/>
+        <result property="avatar" column="avatar"/>
+        <result property="created_at" column="created_at"/>
+        <result property="password" column="password"/>
+        <result property="role" column="role"/>
+        <result property="status" column="status"/>
+        <!-- 关联用户信息 -->
+
+        <collection property="userCareer" ofType="com.course.c202312010708.coursedesign.model.UserCareer">
+            <result property="match_id" column="match_id"/>
+            <result property="career_id" column="career_id"/>
+            <result property="user_id" column="user_id"/>
+            <result property="match_score" column="match_score"/>
+            <result property="match_dimension" column="match_dimension"/>
+            <result property="match_basis" column="match_basis"/>
+            <result property="recommend_reason" column="recommend_reason"/>
+            <result property="recommend_priority" column="recommend_priority"/>
+            <result property="is_favorite" column="is_favorite"/>
+            <result property="create_time" column="create_time"/>
+            <result property="update_time" column="update_time"/>
+            <association property="career" javaType="com.course.c202312010708.coursedesign.model.Career">
+
+                <result property="id" column="id"/>
+                <result property="career_name" column="career_name"/>
+                <result property="industry" column="industry"/>
+                <result property="description" column="description"/>
+                <result property="salary_range" column="salary_range"/>
+                <result property="demand_trend" column="demand_trend"/>
+
+            </association>
+
+        </collection>
+
+    </resultMap>
+
+
+    <insert id="addUserCareer" parameterType="com.course.c202312010708.coursedesign.model.UserCareer">
+        insert into user_career_match(career_id,user_id,match_score,match_dimension,match_basis,recommend_reason,recommend_priority,
+            is_favorite)
+        values(#{career_id},#{user_id},#{match_score},#{match_dimension}
+              ,#{match_basis},#{recommend_reason},#{recommend_priority}
+              ,#{is_favorite})
+    </insert>
+
+
+    <delete id="deleteUserCareer" parameterType="integer">
+        DELETE FROM user_career_match WHERE match_id = #{match_id}
+    </delete>
+
+
+    <update id="updateUserCareer" parameterType="com.course.c202312010708.coursedesign.model.UserCareer">
+        update user_career_match
+        SET
+            career_id = #{career_id},
+            user_id = #{user_id},
+            match_score = #{match_score},
+            match_dimension = #{match_dimension},
+            match_basis = #{match_basis},
+            recommend_reason = #{recommend_reason},
+            recommend_priority = #{recommend_priority},
+            is_favorite = #{is_favorite}
+        WHERE
+            match_id = #{match_id}
+
+    </update>
+
+    <update id="updateFavorite" parameterType="com.course.c202312010708.coursedesign.model.UserCareer">
+        UPDATE user_career_match
+        SET is_favorite = #{is_favorite},
+            update_time = NOW()
+        WHERE match_id = #{match_id}
+    </update>
+
+    <select id="countCareerMatchByCareerName" resultType="map">
+        SELECT c.career_name AS name, COUNT(*) AS value
+        FROM user_career_match ucm
+                 JOIN careers c ON ucm.career_id = c.id
+        GROUP BY c.career_name
+        ORDER BY value DESC
+        LIMIT 8
+    </select>
+
+    <select id="countCareerMatchByTop1Job" resultType="map">
+        SELECT x.name AS name, COUNT(*) AS value
+        FROM (
+                 SELECT COALESCE(NULLIF(TRIM(top1_job), ''), '未命名岗位') AS name
+                 FROM career_match_result
+             ) x
+        GROUP BY x.name
+        ORDER BY value DESC
+        LIMIT 8
+    </select>
+
+    <select id="countCareerMatchesGroupedFrom" resultType="map">
+        SELECT DATE(COALESCE(ucm.create_time, ucm.update_time)) AS stat_day,
+               COUNT(*) AS cnt
+        FROM user_career_match ucm
+        WHERE COALESCE(ucm.create_time, ucm.update_time) IS NOT NULL
+          AND COALESCE(ucm.create_time, ucm.update_time) &gt;= #{from}
+        GROUP BY DATE(COALESCE(ucm.create_time, ucm.update_time))
+        ORDER BY stat_day ASC
+    </select>
+
+</mapper>

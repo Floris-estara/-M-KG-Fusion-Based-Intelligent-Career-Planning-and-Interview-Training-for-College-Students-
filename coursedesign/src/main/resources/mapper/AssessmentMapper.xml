@@ -1,0 +1,161 @@
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.course.c202312010708.coursedesign.mapper.AssessmentMapper">
+
+    <insert id="addUserassessment" parameterType="com.course.c202312010708.coursedesign.model.UserAssessment"
+            useGeneratedKeys="true" keyProperty="id" keyColumn="assessment_id">
+        INSERT INTO user_assessment
+        (user_id, assessment_type, device_type, ip_address, assessment_status, start_time, create_by)
+        VALUES
+            (#{user_id}, #{assessment_type}, #{device_type}, #{ip_address}, #{assessment_status}, NOW(), COALESCE(#{create_by}, 'admin'))
+    </insert>
+
+    <select id="searchAssessmentByName" resultMap="assessment">
+
+        SELECT user.*,
+               user_assessment.assessment_id,
+               user_assessment.user_id as uid,
+               user_assessment.assessment_type,
+               user_assessment.device_type,
+               user_assessment.assessment_status,
+               user_assessment.ip_address
+        FROM user
+                 LEFT JOIN user_assessment on user.user_id=user_assessment.user_id
+        where username like '%${username}%';
+    </select>
+
+    <select id="getAssessmentsByUserId" parameterType="Integer" resultType="com.course.c202312010708.coursedesign.model.UserAssessment">
+        SELECT * FROM user_assessment
+        WHERE user_id = #{userId}
+        ORDER BY start_time DESC
+    </select>
+
+    <!-- 根据用户ID获取AI测评记录 -->
+    <select id="getAiAssessmentsByUserId" parameterType="Integer" resultType="com.course.c202312010708.coursedesign.model.UserAssessment">
+        SELECT * FROM user_assessment
+        WHERE user_id = #{userId}
+          AND assessment_type = 'AI_DIALOGUE'
+        ORDER BY start_time DESC
+    </select>
+
+    <select id="getAllUserassessment" resultMap="assessment">
+        SELECT
+            ua.*,
+            u.username,
+            u.email,
+            u.age,
+            u.avatar
+        FROM (
+            SELECT DISTINCT user_assessment.*
+            FROM user_assessment
+            ORDER BY user_assessment.create_time DESC
+        ) ua
+        LEFT JOIN user u ON ua.user_id = u.user_id
+    </select>
+
+    <resultMap id="assessment" type="com.course.c202312010708.coursedesign.model.UserAssessment">
+        <id property="id" column="assessment_id"/>
+        <result property="user_id" column="user_id"/>
+        <result property="assessment_type" column="assessment_type"/>
+        <result property="device_type" column="device_type"/>
+        <result property="assessment_status" column="assessment_status"/>
+        <result property="ip_address" column="ip_address"/>
+        <result property="start_time" column="start_time"/>
+        <result property="end_time" column="end_time"/>
+        <result property="create_by" column="create_by"/>
+        <result property="create_time" column="create_time"/>
+        <result property="update_time" column="update_time"/>
+        <result property="assessment_report_id" column="assessment_report_id"/>
+        <!-- 关联用户信息 -->
+        <association property="user" javaType="com.course.c202312010708.coursedesign.model.User">
+            <result property="username" column="username"/>
+            <result property="email" column="email"/>
+            <result property="age" column="age"/>
+            <result property="avatar" column="avatar"/>
+        </association>
+    </resultMap>
+
+
+    <select id="selectByInterviewId" parameterType="Integer" resultType="com.course.c202312010708.coursedesign.model.InterviewReport">
+        SELECT * FROM interview_report WHERE interview_id = #{interviewId}
+    </select>
+
+    <delete id="deleteUserassessment" parameterType="Integer">
+        DELETE FROM user_assessment WHERE assessment_id = #{id}
+    </delete>
+
+    <delete id="deleteAiAssessmentDetail" parameterType="Integer">
+        DELETE FROM ai_assessment_detail WHERE assessment_id = #{id}
+    </delete>
+
+    <!-- 必须用 resultMap：库列为 assessment_id，实体字段为 id，否则 id/user_id 映射失败会导致报告阶段更新测评记录出错并整事务回滚（画像不落库） -->
+    <select id="selectUserAssessmentById" parameterType="Long" resultMap="assessment">
+        SELECT ua.*,
+               u.username,
+               u.email,
+               u.age,
+               u.avatar
+        FROM user_assessment ua LEFT JOIN user u ON ua.user_id = u.user_id WHERE ua.assessment_id = #{id}
+    </select>
+
+    <select id="countAssessmentByType" resultType="map">
+        SELECT COALESCE(assessment_type, '未分类') AS name, COUNT(*) AS value
+        FROM user_assessment
+        GROUP BY assessment_type
+    </select>
+
+    <select id="countAssessmentsGroupedFrom" resultType="map">
+        SELECT DATE(COALESCE(ua.create_time, ua.start_time, ua.update_time)) AS stat_day,
+               COUNT(*) AS cnt
+        FROM user_assessment ua
+        WHERE COALESCE(ua.create_time, ua.start_time, ua.update_time) IS NOT NULL
+          AND COALESCE(ua.create_time, ua.start_time, ua.update_time) &gt;= #{from}
+        GROUP BY DATE(COALESCE(ua.create_time, ua.start_time, ua.update_time))
+        ORDER BY stat_day ASC
+    </select>
+
+    <select id="selectTopUsersByAssessmentCount" resultType="map">
+        SELECT ua.user_id AS userId,
+               u.username AS username,
+               COUNT(*) AS assessmentCount
+        FROM user_assessment ua
+                 JOIN user u ON ua.user_id = u.user_id
+        GROUP BY ua.user_id, u.username
+        ORDER BY assessmentCount DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectRecentAssessmentsForAdmin" resultType="map">
+        SELECT ua.assessment_id AS assessmentId,
+               ua.user_id AS userId,
+               u.username AS username,
+               ua.assessment_type AS assessmentType,
+               ua.assessment_status AS assessmentStatus,
+               ua.start_time AS startTime,
+               ua.end_time AS endTime
+        FROM user_assessment ua
+                 LEFT JOIN user u ON ua.user_id = u.user_id
+        <where>
+            <if test="userId != null">
+                AND ua.user_id = #{userId}
+            </if>
+        </where>
+        ORDER BY ua.assessment_id DESC
+        LIMIT #{limit}
+    </select>
+
+    <update id="updateUserassessment" parameterType="com.course.c202312010708.coursedesign.model.UserAssessment" >
+        update user_assessment
+        <set>
+            <if test="user_id != null">user_id=#{user_id},</if>
+            <if test="assessment_type != null">assessment_type=#{assessment_type},</if>
+            <if test="device_type != null">device_type=#{device_type},</if>
+            <if test="ip_address != null">ip_address=#{ip_address},</if>
+            <if test="assessment_status != null">assessment_status=#{assessment_status},</if>
+            <if test="assessment_report_id != null">assessment_report_id=#{assessment_report_id},</if>
+            <if test="end_time != null">end_time=#{end_time},</if>
+        </set>
+        where assessment_id=#{id}
+    </update>
+
+
+</mapper>

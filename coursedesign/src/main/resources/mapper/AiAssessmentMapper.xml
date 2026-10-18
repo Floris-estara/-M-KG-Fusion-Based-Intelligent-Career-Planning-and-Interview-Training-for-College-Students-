@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.course.c202312010708.coursedesign.mapper.AiAssessmentMapper">
+
+    <!-- ========== AiAssessmentDetail 相关 ========== -->
+    <resultMap id="AiAssessmentDetailMap" type="com.course.c202312010708.coursedesign.model.AiAssessmentDetail">
+        <id property="id" column="id"/>
+        <result property="assessment_id" column="assessment_id"/>
+        <result property="session_id" column="session_id"/>
+        <result property="dialogue_history" column="dialogue_history"/>
+        <result property="ai_model" column="ai_model"/>
+        <result property="token_usage" column="token_usage"/>
+        <result property="session_state" column="session_state"/>
+        <result property="created_at" column="created_at"/>
+    </resultMap>
+
+    <!-- ========== AiQaRecord 相关 ========== -->
+    <resultMap id="AiQaRecordMap" type="com.course.c202312010708.coursedesign.model.AiQaRecord">
+        <id property="id" column="id"/>
+        <result property="assessment_id" column="assessment_id"/>
+        <result property="question_sequence" column="question_sequence"/>
+        <result property="ai_question" column="ai_question"/>
+        <result property="user_answer" column="user_answer"/>
+        <result property="question_dimension" column="question_dimension"/>
+        <result property="difficulty_level" column="difficulty_level"/>
+        <result property="dimension_scores" column="dimension_scores"/>
+        <result property="answer_time_seconds" column="answer_time_seconds"/>
+        <result property="ai_evaluation" column="ai_evaluation"/>
+        <result property="created_at" column="created_at"/>
+    </resultMap>
+
+    <!-- 插入AI测评详情 -->
+    <insert id="addAiAssessmentDetail"
+            parameterType="com.course.c202312010708.coursedesign.model.AiAssessmentDetail"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO ai_assessment_detail
+        (assessment_id, session_id, dialogue_history, ai_model, token_usage, session_state, created_at)
+        VALUES
+        (#{assessment_id}, #{session_id}, #{dialogue_history}, #{ai_model}, #{token_usage},
+         #{session_state}, NOW())
+    </insert>
+
+    <!-- 根据测评ID查询AI测评详情 -->
+    <select id="getAiDetailByAssessmentId" parameterType="Long" resultMap="AiAssessmentDetailMap">
+        SELECT * FROM ai_assessment_detail WHERE assessment_id = #{assessmentId}
+    </select>
+
+    <!-- 更新对话历史 -->
+    <update id="updateDialogueHistory">
+        UPDATE ai_assessment_detail
+        SET dialogue_history = #{dialogueHistory}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 更新会话状态（动态测评核心状态机） -->
+    <update id="updateSessionState">
+        UPDATE ai_assessment_detail
+        SET session_state = #{sessionState}
+        WHERE assessment_id = #{assessmentId}
+    </update>
+
+    <!-- 更新token消耗 -->
+    <update id="updateTokenUsage">
+        UPDATE ai_assessment_detail
+        SET token_usage = #{tokenUsage}
+        WHERE assessment_id = #{assessmentId}
+    </update>
+
+    <!-- 根据用户ID查询测评记录 -->
+    <select id="getAssessmentsByUserId" parameterType="Integer"
+            resultType="com.course.c202312010708.coursedesign.model.UserAssessment">
+        SELECT * FROM user_assessment
+        WHERE user_id = #{userId}
+        ORDER BY start_time DESC
+    </select>
+
+    <!-- 获取用户的AI测评记录 -->
+    <select id="getAiAssessmentsByUserId" parameterType="Integer"
+            resultType="com.course.c202312010708.coursedesign.model.UserAssessment">
+        SELECT * FROM user_assessment
+        WHERE user_id = #{userId}
+          AND assessment_type = 'AI_DIALOGUE'
+        ORDER BY start_time DESC
+    </select>
+
+    <!-- ========== AI问答记录 ========== -->
+
+    <!-- 插入问答记录（含难度和维度字段） -->
+    <insert id="addAiQaRecord"
+            parameterType="com.course.c202312010708.coursedesign.model.AiQaRecord"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO ai_qa_records
+        (assessment_id, question_sequence, ai_question, user_answer, question_dimension,
+         difficulty_level, dimension_scores, answer_time_seconds, ai_evaluation, created_at)
+        VALUES
+        (#{assessment_id}, #{question_sequence}, #{ai_question}, #{user_answer},
+         #{question_dimension}, #{difficulty_level}, #{dimension_scores},
+         #{answer_time_seconds}, #{ai_evaluation}, NOW())
+    </insert>
+
+    <!-- 更新用户答案 -->
+    <update id="updateUserAnswer">
+        UPDATE ai_qa_records
+        SET user_answer = #{userAnswer}
+        WHERE assessment_id = #{assessmentId} AND question_sequence = #{questionSequence}
+    </update>
+
+    <!-- 更新AI对本题的评估结果 -->
+    <update id="updateQaEvaluation">
+        UPDATE ai_qa_records
+        SET dimension_scores = #{dimensionScores},
+            ai_evaluation    = #{aiEvaluation}
+        WHERE assessment_id = #{assessmentId} AND question_sequence = #{questionSequence}
+    </update>
+
+    <!-- 根据测评ID查询所有问答记录 -->
+    <select id="getQaRecordsByAssessmentId" parameterType="Long" resultMap="AiQaRecordMap">
+        SELECT * FROM ai_qa_records
+        WHERE assessment_id = #{assessmentId}
+        ORDER BY question_sequence
+    </select>
+
+    <!-- 获取最大已回答序号 -->
+    <select id="getMaxAnsweredSequence" parameterType="Long" resultType="Integer">
+        SELECT COALESCE(MAX(question_sequence), 0)
+        FROM ai_qa_records
+        WHERE assessment_id = #{assessmentId} AND user_answer IS NOT NULL
+    </select>
+
+    <!-- 获取当前问题序号 -->
+    <select id="getCurrentSequence" parameterType="Long" resultType="Integer">
+        SELECT COALESCE(MAX(question_sequence), 0)
+        FROM ai_qa_records
+        WHERE assessment_id = #{assessmentId}
+    </select>
+
+    <!-- 删除AI问答记录 -->
+    <delete id="deleteAiQaRecords" parameterType="Integer">
+        DELETE FROM ai_qa_records WHERE assessment_id = #{id}
+    </delete>
+
+</mapper>

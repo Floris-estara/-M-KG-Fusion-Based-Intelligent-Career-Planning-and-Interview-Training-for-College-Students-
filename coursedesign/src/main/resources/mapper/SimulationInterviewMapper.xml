@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.course.c202312010708.coursedesign.mapper.SimulationInterviewMapper">
+
+    <!-- resultMap 用于字段映射 -->
+    <resultMap id="interviewResultMap" type="com.course.c202312010708.coursedesign.model.SimulationInterview">
+        <id property="id" column="id"/>
+        <result property="userId" column="user_id"/>
+        <result property="interviewType" column="interview_type"/>
+        <result property="difficulty" column="difficulty"/>
+        <result property="duration" column="duration"/>
+        <result property="targetPosition" column="target_position"/>
+        <result property="targetCompany" column="target_company"/>
+        <result property="industry" column="industry"/>
+        <result property="interviewDate" column="interview_date"/>
+        <result property="startTime" column="start_time"/>
+        <result property="endTime" column="end_time"/>
+        <result property="interviewer" column="interviewer"/>
+        <result property="status" column="status"/>
+        <result property="currentQuestionIndex" column="current_question_index"/>
+        <result property="totalQuestions" column="total_questions"/>
+        <result property="totalScore" column="total_score"/>
+        <result property="averageScore" column="average_score"/>
+        <result property="technicalScore" column="technical_score"/>
+        <result property="communicationScore" column="communication_score"/>
+        <result property="logicScore" column="logic_score"/>
+        <result property="expressionScore" column="expression_score"/>
+        <result property="attitudeScore" column="attitude_score"/>
+        <result property="overallFeedback" column="overall_feedback"/>
+        <result property="strengths" column="strengths"/>
+        <result property="weaknesses" column="weaknesses"/>
+        <result property="suggestions" column="suggestions"/>
+        <result property="aiAnalysis" column="ai_analysis"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="createdBy" column="created_by"/>
+        <result property="isPublic" column="is_public"/>
+        <result property="viewCount" column="view_count"/>
+        <result property="questionBank" column="question_bank"/>
+        <result property="enableRecording" column="enable_recording"/>
+        <result property="enableVideo" column="enable_video"/>
+        <result property="language" column="language"/>
+        <result property="timeLimit" column="time_limit"/>
+        <result property="pauseCount" column="pause_count"/>
+        <result property="hintCount" column="hint_count"/>
+        <result property="totalDuration" column="total_duration"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.course.c202312010708.coursedesign.model.SimulationInterview"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO simulation_interview (user_id, interview_type, interview_date, interviewer, status, create_time)
+        VALUES (#{userId}, #{interviewType}, #{interviewDate}, #{interviewer}, #{status}, #{createTime})
+    </insert>
+
+    <select id="selectById" parameterType="Integer" resultMap="interviewResultMap">
+        SELECT * FROM simulation_interview WHERE id = #{id}
+    </select>
+
+    <select id="selectByUserId" parameterType="Integer" resultMap="interviewResultMap">
+        SELECT * FROM simulation_interview WHERE user_id = #{userId} ORDER BY create_time DESC
+    </select>
+
+    <update id="updateById" parameterType="com.course.c202312010708.coursedesign.model.SimulationInterview">
+        UPDATE simulation_interview
+        SET
+            user_id = #{userId},
+            interview_type = #{interviewType},
+            interview_date = #{interviewDate},
+            interviewer = #{interviewer},
+            status = #{status},
+            create_time = #{createTime}
+        WHERE id = #{id}
+    </update>
+
+    <select id="selectAll" resultMap="interviewResultMap">
+        SELECT * FROM simulation_interview ORDER BY create_time DESC
+    </select>
+
+    <!-- 新增：带条件的查询 -->
+    <select id="selectByCondition" parameterType="map" resultMap="interviewResultMap">
+        SELECT * FROM simulation_interview
+        WHERE 1=1
+        <if test="interviewer != null and interviewer != ''">
+            AND interviewer LIKE CONCAT('%', #{interviewer}, '%')
+        </if>
+        <if test="status != null and status != ''">
+            AND status = #{status}
+        </if>
+        ORDER BY create_time DESC
+    </select>
+
+    <delete id="deleteById" parameterType="Integer">
+        DELETE FROM simulation_interview WHERE id = #{id}
+    </delete>
+
+    <select id="countAll" resultType="int">
+        SELECT COUNT(*) FROM simulation_interview
+    </select>
+
+    <select id="countInterviewsGroupedFrom" resultType="map">
+        SELECT DATE(create_time) AS stat_day,
+               COUNT(*) AS cnt
+        FROM simulation_interview
+        WHERE create_time IS NOT NULL
+          AND create_time &gt;= #{from}
+        GROUP BY DATE(create_time)
+        ORDER BY stat_day ASC
+    </select>
+
+</mapper>

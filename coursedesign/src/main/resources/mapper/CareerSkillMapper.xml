@@ -1,0 +1,455 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.course.c202312010708.coursedesign.mapper.CareerSkillMapper">
+    <!--    id 接口中方法名字  resultType返回值类型 若返回类型为基本类型可省略-->
+    <!--    public int addUser(User user);-->
+
+    <!--useGeneratedKeys 返回增加数据的主键（少查询）keyProperty返回的主键值交给User的id字段-->
+
+    <delete id="deleteSource" parameterType="integer">
+        DELETE FROM resource WHERE id = #{id}
+    </delete>
+
+    <delete id="deleteBySource" parameterType="integer">
+        delete from resource_skill_rel where resource_id=#{id}
+    </delete>
+
+    <delete id="deleteCareerSkill" parameterType="integer">
+        DELETE FROM career_skills WHERE id = #{id}
+    </delete>
+
+    <!-- parameterType 改为 java.util.Map（接收多个参数时 MyBatis 自动封装为 Map） -->
+    <delete id="deleteSourceSkill" parameterType="java.util.Map">
+        DELETE FROM resource_skill_rel
+        WHERE resource_id = #{resource_id}  <!-- 资源ID匹配资源ID -->
+        AND skill_id = #{skill_id}        <!-- 技能ID匹配技能ID -->
+    </delete>
+
+    <delete id="deleteCareer" parameterType="integer">
+        DELETE FROM careers WHERE id = #{id}
+    </delete>
+
+    <delete id="deleteSkill" parameterType="integer">
+        DELETE FROM skills WHERE id = #{id}
+    </delete>
+
+    <delete id="deleteCareerSkillByCareer" parameterType="integer">
+        DELETE FROM career_skills WHERE career_id = #{id}
+    </delete>
+
+    <delete id="deleteCareerSkillBySkill" parameterType="integer">
+        DELETE FROM career_skills WHERE skill_id = #{id}
+    </delete>
+
+
+    <select id="getAllCareer" resultType="com.course.c202312010708.coursedesign.model.Career1">
+        select id, career_name, industry, description, salary_range, demand_trend, created_at, updated_at from careers
+    </select>
+
+    <select id="getAllSkill" resultType="com.course.c202312010708.coursedesign.model.Skill">
+        select id, skill_name, skill_type, category, description, proficiency, created_at, updated_at from skills
+    </select>
+
+
+    <!--    多张表resultmap-->
+    <select id="getAllCareerSkill" resultMap="careerSkillMap">
+        SELECT
+            careers.id,
+            careers.career_name,
+            careers.industry,
+            careers.description,
+            careers.salary_range,
+            careers.demand_trend,
+            -- 技能表字段（别名区分）
+            skills.id AS sid,
+            skills.skill_name,
+            skills.skill_type,
+            skills.category,
+            skills.description AS skill_desc, -- 别名避免冲突
+            skills.proficiency AS skill_prof,
+            -- 中间表字段
+            career_skills.id as csid,
+            career_skills.career_id,
+            career_skills.skill_id,
+            career_skills.importance,
+            career_skills.required_proficiency
+        FROM careers
+                  JOIN career_skills ON careers.id = career_skills.career_id
+                  JOIN skills ON skills.id = career_skills.skill_id
+    </select>
+
+    <select id="searchCareerName" resultType="com.course.c202312010708.coursedesign.model.Career1">
+        select * from careers where careers.career_name=#{career_name}
+    </select>
+
+    <select id="searchCareerByName" resultMap="careerSkillMap">
+        SELECT
+            careers.id,
+            careers.career_name,
+            careers.industry,
+            careers.description,
+            careers.salary_range,
+            careers.demand_trend,
+            -- 技能表字段（别名区分）
+            skills.id AS sid,
+            skills.skill_name,
+            skills.skill_type,
+            skills.category,
+            skills.description AS skill_desc, -- 别名避免冲突
+            skills.proficiency AS skill_prof,
+            -- 中间表字段
+            career_skills.id as csid,
+            career_skills.career_id,
+            career_skills.skill_id,
+            career_skills.importance,
+            career_skills.required_proficiency
+        FROM careers
+                  JOIN career_skills ON careers.id = career_skills.career_id
+                  JOIN skills ON skills.id = career_skills.skill_id
+        where careers.career_name=#{career_name}
+    </select>
+
+
+
+
+
+    <select id="searchSkillBySkill" resultType="com.course.c202312010708.coursedesign.model.Skill">
+        select * from skills where skills.skill_name=#{skill_name}
+    </select>
+
+
+
+    <select id="searchCareerBySkill" resultMap="careerSkillMap">
+        SELECT
+            careers.id,
+            careers.career_name,
+            careers.industry,
+            careers.description,
+            careers.salary_range,
+            careers.demand_trend,
+            -- 技能表字段（别名区分）
+            skills.id AS sid,
+            skills.skill_name,
+            skills.skill_type,
+            skills.category,
+            skills.description AS skill_desc, -- 别名避免冲突
+            skills.proficiency AS skill_prof,
+            -- 中间表字段
+            career_skills.id as csid,
+            career_skills.career_id,
+            career_skills.skill_id,
+            career_skills.importance,
+            career_skills.required_proficiency
+        FROM careers
+                  JOIN career_skills ON careers.id = career_skills.career_id
+                  JOIN skills ON skills.id = career_skills.skill_id
+        where skills.skill_name like CONCAT('%', #{skill_name}, '%')
+    </select>
+
+    <select id="searchCareerSkillByCareerName" resultMap="careerSkillMap">
+        SELECT
+            careers.id,
+            careers.career_name,
+            careers.industry,
+            careers.description,
+            careers.salary_range,
+            careers.demand_trend,
+            -- 技能表字段（别名区分）
+            skills.id AS sid,
+            skills.skill_name,
+            skills.skill_type,
+            skills.category,
+            skills.description AS skill_desc, -- 别名避免冲突
+            skills.proficiency AS skill_prof,
+            -- 中间表字段
+            career_skills.id as csid,
+            career_skills.career_id,
+            career_skills.skill_id,
+            career_skills.importance,
+            career_skills.required_proficiency
+        FROM careers
+                  JOIN career_skills ON careers.id = career_skills.career_id
+                  JOIN skills ON skills.id = career_skills.skill_id
+        where careers.career_name like CONCAT('%', #{career_name}, '%')
+    </select>
+
+    <!-- 主映射：Career 对象 -->
+    <resultMap id="careerSkillMap" type="com.course.c202312010708.coursedesign.model.Career">
+        <!-- 职业表字段 -->
+        <id property="id" column="id"/>
+        <result property="career_name" column="career_name"/>
+        <result property="industry" column="industry"/>
+        <result property="description" column="description"/>
+        <result property="salary_range" column="salary_range"/>
+        <result property="demand_trend" column="demand_trend"/>
+
+        <!-- 关联 Skill 对象 -->
+        <association property="skill" javaType="com.course.c202312010708.coursedesign.model.Skill">
+            <id property="id" column="sid"/>
+            <result property="skill_name" column="skill_name"/>
+            <result property="skill_type" column="skill_type"/>
+            <result property="category" column="category"/>
+            <result property="description" column="skill_desc"/>
+            <result property="proficiency" column="skill_prof"/>
+        </association>
+
+        <!-- 关联 CareerSkill 对象 - 修正后的映射 -->
+        <association property="careerSkill" javaType="com.course.c202312010708.coursedesign.model.CareerSkill">
+            <id property="id" column="csid"/>
+            <result property="career_id" column="career_id"/>
+            <result property="skill_id" column="skill_id"/>
+            <result property="importance" column="importance"/>
+            <result property="required_proficiency" column="required_proficiency"/>
+        </association>
+    </resultMap>
+
+    <select id="getCareerSkillById" parameterType="integer" resultType="com.course.c202312010708.coursedesign.model.CareerSkill">
+        select * from career_skills where career_skills.id=#{id}
+    </select>
+
+    <select id="getAllLearn" resultType="com.course.c202312010708.coursedesign.model.Resource">
+        select* from resource
+    </select>
+
+    <select id="getAllLearnbyname" resultType="com.course.c202312010708.coursedesign.model.Learn1">
+        select * from resource
+        where resource_name LIKE CONCAT('%', #{name}, '%')
+    </select>
+
+
+
+    <select id="getAllResouceSkill" resultMap="resourceskill">
+        SELECT resource.*,
+               skills.id as sid,
+               skills.skill_name,
+               skills.skill_type,
+               skills.category,
+               skills.description as sdes,
+               skills.proficiency,
+               resource_skill_rel.id as rsid,
+               resource_skill_rel.skill_id,
+               resource_skill_rel.resource_id
+        FROM resource
+                  JOIN resource_skill_rel on resource_skill_rel.resource_id=resource.id
+                  JOIN skills on resource_skill_rel.skill_id=skills.id
+    </select>
+
+    <select id="searchResource" resultMap="resourceResultMap">
+        select * from resource
+    </select>
+
+    <resultMap id="resourceResultMap" type="com.course.c202312010708.coursedesign.model.Resource">
+        <id property="id" column="id"/>
+        <result property="resource_name" column="resource_name"/>
+        <result property="resource_type" column="resource_type"/>
+        <result property="description" column="description"/>
+        <result property="cover_url" column="cover_url"/>
+        <result property="resource_url" column="resource_url"/>
+        <result property="upload_user_id" column="upload_user_id"/>
+        <result property="status" column="status"/>
+        <result property="validity_start" column="validity_start"/>
+        <result property="validity_end" column="validity_end"/>
+
+        <!-- 关联skill信息，如果你需要的话 -->
+        <association property="skill" javaType="com.course.c202312010708.coursedesign.model.Skill">
+            <!-- skill的字段映射，根据你的Skill类调整 -->
+            <id property="id" column="skill_id"/>
+            <result property="skill_name" column="skill_name"/>
+            <result property="skill_type" column="skill_type"/>
+            <result property="category" column="category"/>
+            <result property="description" column="skill_description"/>
+            <result property="proficiency" column="proficiency"/>
+        </association>
+    </resultMap>
+
+    <select id="searchResourceBySkill" resultMap="resourceskill">
+        SELECT resource.*,
+               skills.id as sid,
+               skills.skill_name,
+               skills.skill_type,
+               skills.category,
+               skills.description as sdes,
+               skills.proficiency,
+               resource_skill_rel.id as rsid,
+               resource_skill_rel.skill_id,
+               resource_skill_rel.resource_id
+    FROM resource
+                  JOIN resource_skill_rel on resource_skill_rel.resource_id=resource.id
+                  JOIN skills on resource_skill_rel.skill_id=skills.id
+        where skills.skill_name=#{skill_name}
+    </select>
+
+
+    <resultMap id="resourceskill" type="com.course.c202312010708.coursedesign.model.Resource">
+        <!--        实体类id 和数据库id-->
+        <id property="id" column="id"/>
+        <result property="resource_name" column="resource_name"/>
+        <result property="resource_type" column="resource_type"/>
+        <result property="description" column="description"/>
+        <result property="cover_url" column="cover_url"/>
+        <result property="resource_url" column="resource_url"/>
+        <result property="upload_user_id" column="upload_user_id"/>
+        <result property="resource_url" column="resource_url"/>
+        <result property="status" column="status"/>
+        <association property="skill" javaType="com.course.c202312010708.coursedesign.model.Skill">
+            <result property="id" column="sid"/>
+            <result property="skill_name" column="skill_name"/>
+            <result property="skill_type" column="skill_type"/>
+            <result property="category" column="category"/>
+            <result property="description" column="description"/>
+            <result property="proficiency" column="proficiency"/>
+        </association>
+        <association property="resource_skill" javaType="com.course.c202312010708.coursedesign.model.ResourceSkill">
+            <result property="id" column="rsid"/>
+            <result property="skill_id" column="skill_id"/>
+            <result property="resource_id" column="resource_id"/>
+        </association>
+    </resultMap>
+
+
+    <insert id="addCareer" useGeneratedKeys="true" keyProperty="id" parameterType="com.course.c202312010708.coursedesign.model.Career">
+        insert into careers(career_name,industry,description,salary_range,demand_trend)
+        values(#{career_name},#{industry},#{description},#{salary_range},#{demand_trend})
+    </insert>
+
+
+    <insert id="addResourceSkill" useGeneratedKeys="true" keyProperty="id" parameterType="com.course.c202312010708.coursedesign.model.ResourceSkill">
+        insert into resource_skill_rel(resource_id,skill_id)
+        values(#{resource_id},#{skill_id})
+    </insert>
+
+
+    <insert id="addSource" useGeneratedKeys="true" keyProperty="id" parameterType="com.course.c202312010708.coursedesign.model.Resource">
+        insert into resource(resource_name,resource_type,description,cover_url,resource_url,upload_user_id,status,validity_start,validity_end)
+        values(#{resource_name},#{resource_type},#{description},#{cover_url},#{resource_url},#{upload_user_id},#{status},#{validity_start},#{validity_end})
+    </insert>
+
+    <insert id="addSource1" useGeneratedKeys="true" keyProperty="id" parameterType="com.course.c202312010708.coursedesign.model.Learn1">
+        insert into resource(resource_name,resource_type,description,cover_url,resource_url,upload_user_id,status,validity_start,validity_end)
+        values(#{resource_name},#{resource_type},#{description},#{cover_url},#{resource_url},#{upload_user_id},#{status},#{validity_start},#{validity_end})
+    </insert>
+
+    <select id="countResourceByUrl" resultType="int">
+        select count(1) from resource where resource_url = #{resource_url}
+    </select>
+
+
+    <insert id="addSkill" useGeneratedKeys="true" keyProperty="id" parameterType="com.course.c202312010708.coursedesign.model.Skill">
+        insert into skills(skill_name,skill_type,category,description,proficiency)
+        values(#{skill_name},#{skill_type},#{category},#{description},#{proficiency})
+    </insert>
+
+
+    <insert id="addCareerSkill" useGeneratedKeys="true" keyProperty="id" parameterType="com.course.c202312010708.coursedesign.model.CareerSkill">
+        insert into career_skills(career_id,skill_id,importance,required_proficiency)
+        values(#{career_id},#{skill_id},#{importance},#{required_proficiency})
+    </insert>
+
+
+
+    <update id="updateCareer" parameterType="com.course.c202312010708.coursedesign.model.Career1">
+        update careers
+        SET
+            career_name = #{career_name},
+            industry = #{industry},
+            description = #{description},
+            salary_range = #{salary_range},
+            demand_trend = #{demand_trend}
+        WHERE
+            id = #{id}
+
+    </update>
+
+
+    <update id="updateSource" parameterType="com.course.c202312010708.coursedesign.model.Resource">
+        update resource
+        SET
+            resource_name = #{resource_name},
+            resource_type = #{resource_type},
+            description = #{description},
+            cover_url = #{cover_url},
+            resource_url = #{resource_url}
+        WHERE
+            id = #{id}
+    </update>
+
+    <update id="updateSourceSkill" parameterType="com.course.c202312010708.coursedesign.model.ResourceSkill">
+        update resource_skill_rel
+        SET
+            resource_id = #{resource_id},
+            skill_id = #{skill_id}
+        WHERE
+            id = #{id}
+    </update>
+
+
+
+
+    <update id="updateSkill" parameterType="com.course.c202312010708.coursedesign.model.Skill">
+        UPDATE skills
+        SET
+            skill_name = #{skill_name},    -- 技能名称（非空）
+            skill_type = #{skill_type},    -- 技能类型（可选）
+            category = #{category},        -- 技能分类（可选）
+            description = #{description},  -- 技能描述（可选）
+            proficiency = #{proficiency}   -- 熟练度要求（可选）
+        WHERE
+            id = #{id}
+    </update>
+
+    <update id="updateCareerSkill" parameterType="com.course.c202312010708.coursedesign.model.Career">
+        UPDATE career_skills
+        SET
+            importance = #{importance},                -- 技能重要性（如：高/中/低）
+            required_proficiency = #{required_proficiency}  -- 所需熟练度（如：熟练/精通）
+        WHERE
+            id=#{id}
+    </update>
+
+
+    <!--
+        多跳查询：职业 → career_skills → skills
+        实现知识图谱多跳推理，返回指定职业的所有关联技能（含importance权重）
+        用于AHP匹配中的技能标签相似度计算
+    -->
+    <select id="getSkillsByCareerIdWithImportance" parameterType="int"
+            resultType="com.course.c202312010708.coursedesign.model.Skill">
+        SELECT
+            s.id,
+            s.skill_name,
+            s.skill_type,
+            s.category,
+            s.description,
+            s.proficiency
+        FROM skills s
+        JOIN career_skills cs ON s.id = cs.skill_id
+        WHERE cs.career_id = #{career_id}
+        ORDER BY cs.importance DESC
+    </select>
+
+    <!-- 根据技能ID获取技能详情 -->
+    <select id="getSkillById" parameterType="int" resultType="com.course.c202312010708.coursedesign.model.Skill">
+        SELECT
+            id,
+            skill_name,
+            skill_type,
+            category,
+            description,
+            proficiency
+        FROM skills
+        WHERE id = #{skill_id}
+    </select>
+
+    <!-- 获取所有技能 -->
+    <select id="getAllSkills" resultType="com.course.c202312010708.coursedesign.model.Skill">
+        SELECT
+            id,
+            skill_name,
+            skill_type,
+            category,
+            description,
+            proficiency
+        FROM skills
+    </select>
+
+</mapper>

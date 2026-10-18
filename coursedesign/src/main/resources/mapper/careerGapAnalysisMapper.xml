@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.course.c202312010708.coursedesign.mapper.CareerGapAnalysisMapper">
+
+    <!-- 基础结果映射 -->
+    <resultMap id="BaseResultMap" type="com.course.c202312010708.coursedesign.model.CareerGapAnalysis">
+        <id column="gap_id" property="gapId"/>
+        <result column="match_id" property="matchId"/>
+        <result column="skill_gap" property="skillGap"/>
+        <result column="required_course" property="requiredCourse"/>
+        <result column="required_certificate" property="requiredCertificate"/>
+        <result column="soft_skill_gap" property="softSkillGap"/>
+        <result column="file_url" property="fileUrl"/>
+        <result column="analysis_time" property="analysisTime"/>
+    </resultMap>
+
+    <!-- 新增差距分析（对应 addCareerGapAnalysis） -->
+    <insert id="addCareerGapAnalysis" parameterType="com.course.c202312010708.coursedesign.model.CareerGapAnalysis" useGeneratedKeys="true" keyProperty="gapId">
+        INSERT INTO career_gap_analysis (match_id, skill_gap, required_course, required_certificate, soft_skill_gap, file_url, analysis_time)
+        VALUES (#{matchId}, #{skillGap}, #{requiredCourse}, #{requiredCertificate}, #{softSkillGap}, #{fileUrl}, #{analysisTime})
+    </insert>
+
+    <!-- 根据匹配ID查询（对应 selectCareerGapAnalysisByMatchId） -->
+    <select id="selectCareerGapAnalysisByMatchId" resultMap="BaseResultMap" parameterType="java.lang.Integer">
+        SELECT * FROM career_gap_analysis WHERE match_id = #{matchId}
+    </select>
+
+    <!-- 更新差距分析（对应 updateCareerGapAnalysis） -->
+    <update id="updateCareerGapAnalysis" parameterType="com.course.c202312010708.coursedesign.model.CareerGapAnalysis">
+        UPDATE career_gap_analysis
+        <set>
+            <if test="skillGap != null">skill_gap = #{skillGap},</if>
+            <if test="requiredCourse != null">required_course = #{requiredCourse},</if>
+            <if test="requiredCertificate != null">required_certificate = #{requiredCertificate},</if>
+            <if test="softSkillGap != null">soft_skill_gap = #{softSkillGap},</if>
+            <if test="fileUrl != null">file_url = #{fileUrl},</if>
+            <if test="analysisTime != null">analysis_time = #{analysisTime},</if>
+        </set>
+        WHERE match_id = #{matchId}
+    </update>
+
+    <!-- 根据匹配ID删除（对应 deleteCareerGapAnalysisByMatchId） -->
+    <delete id="deleteCareerGapAnalysisByMatchId" parameterType="java.lang.Integer">
+        DELETE FROM career_gap_analysis WHERE match_id = #{matchId}
+    </delete>
+
+    <!-- 查询所有差距分析（对应 getAllCareerGapAnalysis） -->
+    <select id="getAllCareerGapAnalysis" resultMap="BaseResultMap">
+        SELECT * FROM career_gap_analysis ORDER BY analysis_time DESC
+    </select>
+</mapper>

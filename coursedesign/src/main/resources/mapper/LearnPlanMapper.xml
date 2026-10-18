@@ -1,0 +1,202 @@
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.course.c202312010708.coursedesign.mapper.LearnPlanMapper">
+
+    <insert id="addUserPlan" parameterType="com.course.c202312010708.coursedesign.model.LearnPlan">
+        INSERT INTO learning_plan (
+            user_id,
+            career_id,
+            plan_name,
+            progress,
+            status,
+            created_at,
+            updated_at,
+            start_time,
+            end_time
+        ) VALUES (
+                     #{user_id},
+                     #{career_id},
+                     #{plan_name},
+                     #{progress},
+                     #{status},
+                     #{created_at},
+                     #{updated_at},
+                     #{start_time},
+                     #{end_time}
+                 )
+    </insert>
+
+    <select id="searchPlanByUserName" resultMap="plan">
+
+        SELECT user.*,
+               learning_plan.id,
+               learning_plan.plan_name,
+               learning_plan.progress,
+               learning_plan.status,
+               learning_plan.created_at,
+               learning_plan.end_time,
+               careers.career_name,
+               careers.industry,
+               careers.salary_range,
+               careers.demand_trend
+        FROM user
+                 LEFT JOIN learning_plan on user.user_id=learning_plan.user_id
+                 LEFT JOIN careers on learning_plan.career_id=careers.id
+        where username like '%${username}%';
+    </select>
+
+
+    <select id="getAllUserPlan" resultMap="plan">
+        SELECT
+            lp.*, -- 查询学习计划所有字段
+            u.username, u.email, -- 关联用户表字段
+            c.career_name, c.industry, c.demand_trend -- 关联职业表字段
+        FROM learning_plan lp
+                 -- 先查询所有学习计划，再左关联用户和职业表（即使用户/职业不存在，学习计划也会显示）
+                 LEFT JOIN user u ON lp.user_id = u.user_id
+                 LEFT JOIN careers c ON lp.career_id = c.id
+    </select>
+
+    <select id="selectByUserId" resultMap="plan">
+        SELECT lp.*, u.username, u.email, c.career_name, c.industry, c.demand_trend
+        FROM learning_plan lp
+        LEFT JOIN user u ON lp.user_id = u.user_id
+        LEFT JOIN careers c ON lp.career_id = c.id
+        WHERE lp.user_id = #{userId}
+    </select>
+
+    <resultMap id="plan" type="com.course.c202312010708.coursedesign.model.LearnPlan">
+        <!-- 学习计划基础字段 -->
+        <id property="id" column="id"/>
+        <result property="user_id" column="user_id"/>
+        <result property="career_id" column="career_id"/>
+        <result property="plan_name" column="plan_name"/>
+        <result property="start_time" column="start_time" jdbcType="TIMESTAMP"/>
+        <result property="end_time" column="end_time" jdbcType="TIMESTAMP"/>
+        <result property="progress" column="progress"/>
+        <result property="status" column="status"/>
+        <result property="created_at" column="created_at" jdbcType="TIMESTAMP"/>
+        <result property="updated_at" column="updated_at" jdbcType="TIMESTAMP"/>
+
+        <!-- 关联用户信息（一对一） -->
+        <association property="user" javaType="com.course.c202312010708.coursedesign.model.User">
+            <result property="username" column="username"/>
+            <result property="email" column="email"/>
+        </association>
+
+        <!-- 关联职业信息（一对一） -->
+        <association property="career" javaType="com.course.c202312010708.coursedesign.model.Career">
+            <result property="career_name" column="career_name"/>
+            <result property="industry" column="industry"/>
+            <result property="demand_trend" column="demand_trend"/>
+        </association>
+    </resultMap>
+
+    <delete id="deleteUserPlan" parameterType="Integer">
+        DELETE FROM learning_plan WHERE id = #{id}
+    </delete>
+
+
+    <update id="updateUserPlan" parameterType="com.course.c202312010708.coursedesign.model.LearnPlan">
+        update learning_plan
+        set
+        <if test="user_id != null">user_id=#{user_id},</if>
+        <if test="career_id != null">career_id=#{career_id},</if>
+        <if test="plan_name != null and plan_name != ''">plan_name=#{plan_name},</if>
+        <if test="progress != null">progress=#{progress},</if>
+        <if test="status != null">status=#{status},</if>
+        <!-- 日期字段：只有前端传递了非null值，才更新（不传则保持数据库原样） -->
+        <if test="start_time != null">start_time=#{start_time},</if>
+        <if test="end_time != null">end_time=#{end_time},</if>
+        <!-- 强制更新：无论前端是否传递，updated_at都设为当前时间 -->
+        updated_at=now()
+        where id=#{id} <!-- 主键条件：确保只更新指定数据 -->
+    </update>
+
+    <update id="updateTaskStatus">
+        UPDATE learning_plan_detail
+        SET
+            status = #{status},
+            <if test="lastLearnTime != null and lastLearnTime != ''">last_learn_time = #{lastLearnTime},</if>
+            <if test="actualCompleteTime != null and actualCompleteTime != ''">actual_complete_time = #{actualCompleteTime},</if>
+            <if test="learnDuration != null and learnDuration != ''">learn_duration = #{learnDuration},</if>
+            <if test="notes != null and notes != ''">notes = #{notes},</if>
+            updated_at = NOW()
+        WHERE id = #{taskId}
+          AND plan_id = #{planId}
+    </update>
+
+    <update id="refreshPlanProgressByPlanId">
+        UPDATE learning_plan lp
+        LEFT JOIN (
+            SELECT
+                plan_id,
+                ROUND(
+                    IFNULL(SUM(CASE WHEN status = 2 THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(1), 0), 0),
+                    0
+                ) AS pct
+            FROM learning_plan_detail
+            WHERE plan_id = #{planId}
+            GROUP BY plan_id
+        ) s ON s.plan_id = lp.id
+        SET
+            lp.progress = IFNULL(s.pct, 0),
+            lp.status = CASE
+                WHEN IFNULL(s.pct, 0) >= 100 THEN 2
+                WHEN IFNULL(s.pct, 0) > 0 THEN 1
+                ELSE 0
+            END,
+            lp.updated_at = NOW()
+        WHERE lp.id = #{planId}
+    </update>
+
+    <select id="findMaxScheduledWeekByPlanId" resultType="java.lang.Integer">
+        SELECT IFNULL(MAX(scheduled_week), 0)
+        FROM learning_plan_detail
+        WHERE plan_id = #{planId}
+    </select>
+
+    <select id="countLearningPlanDetailByTaskName" resultType="java.lang.Integer">
+        SELECT COUNT(1)
+        FROM learning_plan_detail
+        WHERE plan_id = #{planId}
+          AND task_name = #{taskName}
+    </select>
+
+    <insert id="insertAutoTuneLearningTask">
+        INSERT INTO learning_plan_detail (
+            plan_id,
+            module_name,
+            task_name,
+            task_type,
+            skill_id,
+            resource_id,
+            estimated_hours,
+            scheduled_month,
+            scheduled_week,
+            score,
+            status,
+            progress_contribution,
+            notes,
+            created_at,
+            updated_at
+        ) VALUES (
+            #{planId},
+            #{moduleName},
+            #{taskName},
+            #{taskType},
+            #{skillId},
+            #{resourceId},
+            #{estimatedHours},
+            #{scheduledMonth},
+            #{scheduledWeek},
+            0,
+            #{status},
+            #{progressContribution},
+            #{notes},
+            NOW(),
+            NOW()
+        )
+    </insert>
+
+
+</mapper>
