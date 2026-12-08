@@ -1,0 +1,50 @@
+{
+  "name": "javaeecoursedesign",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "start": "node server.js",
+    "ai": "node server.js",
+    "migrate:kg": "node migrate_mysql_kg_to_neo4j.js",
+    "migrate:kg:reset": "node migrate_mysql_kg_to_neo4j.js --reset",
+    "build:jd22:kg": "node build_jd22_kg_neo4j.js",
+    "build:jd22:kg:reset": "node build_jd22_kg_neo4j.js --reset",
+    "bridge:kg": "node bridge_career_jd_kg.js",
+    "bridge:kg:reset": "node bridge_career_jd_kg.js --reset",
+    "kg:backfill:job-title": "node scripts/kg_backfill_job_search_title.js",
+    "kg:jd:bridge": "node build_jd22_kg_neo4j.js && node bridge_career_jd_kg.js",
+    "rebuild:career": "node rebuild_career_from_job.js",
+    "expand:career": "node expand_career_from_job.js",
+    "sync:career": "node sync_career_from_job.js",
+    "sync:career:reset-paths": "node sync_career_from_job.js --reset-paths",
+    "mine:jd22:candidates": "node mine_jd_candidates.js",
+    "evaluate:quality": "node scripts/evaluate_quality_metrics.js",
+    "neo4j:seed:graph-audit": "node scripts/neo4j_seed_graph_audit_users.js",
+    "vector:ingest": "node vector/ingest.js",
+    "vector:ingest:reset": "node vector/ingest.js --reset",
+    "vector:search": "node vector/search.js",
+    "vector:eval": "node vector/eval.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "http://YOUR-DB-HOST:90/202312010708/JavaCourseDesign.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "@qdrant/js-client-rest": "^1.21.0",
+    "@xenova/transformers": "^2.17.2",
+    "axios": "^1.13.2",
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.3",
+    "express": "^5.2.1",
+    "multer": "^2.1.1",
+    "mysql2": "^3.16.0",
+    "neo4j-driver": "^5.28.1",
+    "pdf-parse": "^2.4.5",
+    "xlsx": "^0.18.5"
+  }
+}
