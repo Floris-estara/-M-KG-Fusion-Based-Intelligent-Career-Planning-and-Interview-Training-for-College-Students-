@@ -1,0 +1,79 @@
+# 依赖与构建产物
+node_modules/
+coursedesignfront/node_modules/
+coursedesign/target/
+coursedesignfront/dist/
+*.class
+oh_modules/
+.hvigor/
+
+# 独立的 HarmonyOS 项目，不属于本仓库
+CareerTest/
+
+# 外部资源（CS 面试知识图谱，非本项目源码）
+CS-Interview-Knowledge-Map-master/
+
+# 密钥与本地配置（绝不提交）
+.env
+application-local.properties
+**/application-local.properties
+
+# 日志与临时文件
+*.log
+*.log.*
+nul
+*.backup
+*.patch
+*.orig
+
+# 修补脚本/过程文件（一次性脚本，不入库）
+fix_*.ps1
+fix_*.py
+apply_patch.bat
+add_debug.js
+test_review.ps1
+verify_deepseek.bat
+verify_deepseek.sh
+手动修改指南.txt
+ahp_methods.txt
+fix_missing_data.sql
+db_patch_bandit.sql
+update_remote_database.sql
+check_*.sql
+neo4j-fix-algo-career.js
+neo4j-peek.js
+skill-graph-audit-match.js
+neo4j-upgrade-and-audit.js
+delivery/
+计算机岗位分析结果报告/
+岗位画像分析结果报告/
+
+# 文档/数据（体积大，非源码）
+*.doc
+*.docx
+*.xls
+*.xlsx
+*.csv
+extracted/
+evaluation/*.json
+jd_candidates_summary.json
+quality_candidates.txt
+skill_candidates.txt
+data/
+
+# 过程文档/准备笔记（仅保留 README，避免暴露开发过程）
+*.md
+!README.md
+
+# IDE / 系统文件
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# 数据压缩包/大文件
+*.zip
+*.jar
+
+# 本地密钥清单（含旧密钥，勿提交）
+密钥重置清单.md
